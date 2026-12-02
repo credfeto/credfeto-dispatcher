@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/runtime-deps:11.0-resolute-chiseled-extra@sha256:d4f2520240bb1af6acf586ae761b4fd438c2b0da541d81d2cafc91034c854e25
+FROM mcr.microsoft.com/dotnet/runtime-deps:11.0-resolute-chiseled-extra@sha256:511cb28cc66a44f7dcc6a12e9d49e6d4373f9a6ad29720074d4ab2be06a693ed
 
 WORKDIR /usr/src/app
 

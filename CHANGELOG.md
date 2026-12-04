@@ -158,6 +158,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Target .NET 11 and enable runtime-async (#270)
 - SDK - Updated DotNet SDK to 11.0.100
 - Filter:IgnoredCommenters lists logins whose issue comments skip re-reads; MentionedUser not (#292)
+- Updated MSBuild.Sdk.SqlProj SDK to 5.0.0 in the database project to satisfy the SDK version check
 ### Deprecated
 ### Removed
 - Removed IsUpToDate from WorkItem and PullRequestDetails as it was never populated

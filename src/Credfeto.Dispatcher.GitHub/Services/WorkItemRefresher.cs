@@ -203,13 +203,7 @@ public sealed class WorkItemRefresher : IWorkItemRefresher
     {
         string requested = notification.Repository.FullName;
 
-        if (
-            string.Equals(
-                a: repository.Owner + "/" + repository.Name,
-                b: requested,
-                comparisonType: StringComparison.Ordinal
-            )
-        )
+        if (string.Equals(a: repository.FullName, b: requested, comparisonType: StringComparison.Ordinal))
         {
             return notification;
         }

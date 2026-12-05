@@ -24,6 +24,9 @@ public static class GitHubSetup
         return services
             .AddSingleton<IValidateOptions<GitHubOptions>, GitHubOptionsValidator>()
             .AddHttpClient(name: "GitHub", configureClient: ConfigureGitHubHttpClient)
+            // An automatic redirect would go to the absolute Location host, bypassing the proxy in ApiBaseUrl and
+            // dropping Authorization; GitHubRedirects follows it through the base address instead.
+            .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false })
             .AddStandardResilienceHandler()
             .Services.AddSingleton<GitHubRepoHelper>()
             .AddSingleton<IGitHubAuthVerifier, GitHubAuthVerifier>()
@@ -38,6 +41,7 @@ public static class GitHubSetup
             .AddSingleton<IWorkItemRefresher, WorkItemRefresher>()
             .AddSingleton<IPullRequestCheckRefresher, PullRequestCheckRefresher>()
             .AddSingleton<IDependencyBranchMonitor, DependencyBranchMonitor>()
+            .AddSingleton<IRepositoryRenameReconciler, RepositoryRenameReconciler>()
             .AddHostedService<StartupGitHubAuthCheckService>()
             .AddHostedService<GitHubPollingWorker>()
             .AddHostedService<WorkItemScannerService>()

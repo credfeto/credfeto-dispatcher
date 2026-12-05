@@ -98,7 +98,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
 
         if (repos.Count == 0)
         {
-            (_, repos, _) = await this._helper.DiscoverReposAsync(
+            (_, repos, _, _) = await this._helper.DiscoverReposAsync(
                 shouldInclude: this.ShouldIncludeRepo,
                 cancellationToken: cancellationToken
             );

@@ -20,12 +20,16 @@ public sealed class WorkItemRefresherTests : TestBase
 
     private static readonly DateTimeOffset Now = MockDateTimeSources.Past.GetUtcNow();
 
+    private const string RENAMED_REPO = "owner/renamed";
+
     private readonly INotificationStateTracker _notificationStateTracker;
+    private readonly IRepositoryRenameReconciler _renameReconciler;
     private readonly PullRequestCheckTracker _tracker;
 
     public WorkItemRefresherTests()
     {
         this._notificationStateTracker = GetSubstitute<INotificationStateTracker>();
+        this._renameReconciler = GetSubstitute<IRepositoryRenameReconciler>();
         this._tracker = new PullRequestCheckTracker(MockDateTimeSources.Past);
     }
 
@@ -66,6 +70,7 @@ public sealed class WorkItemRefresherTests : TestBase
             issueDetailFetcher: new FixedIssueDetailFetcher(issueDetails),
             notificationStateTracker: this._notificationStateTracker,
             checkTracker: this._tracker,
+            renameReconciler: this._renameReconciler,
             options: Options.Create(options),
             timeProvider: MockDateTimeSources.Past,
             logger: this.GetTypedLogger<WorkItemRefresher>()
@@ -142,6 +147,122 @@ public sealed class WorkItemRefresherTests : TestBase
         Assert.NotNull(state);
         Assert.Equal(expected: "sha7", actual: state.HeadSha);
         Assert.False(state.Settled, userMessage: "In-progress checks are not settled");
+        Assert.Empty(this._renameReconciler.ReceivedCalls());
+    }
+
+    private static PullRequestDetails RenamedDetails()
+    {
+        return BuildDetails(labels: ["AI-Work"]) with
+        {
+            Repository = new ItemRepository(
+                Owner: "owner",
+                Name: "renamed",
+                Url: new Uri("https://github.com/owner/renamed")
+            ),
+        };
+    }
+
+    [Fact]
+    public async Task RefreshPullRequestAsync_WhenServedUnderARenamedRepository_StoresItUnderTheCurrentNameAsync()
+    {
+        this._tracker.Observe(repo: REPO, number: 7, headSha: "sha7", isOnHold: false, isOpen: true);
+        this._renameReconciler.ResolveCurrentNameAsync(
+                repository: REPO,
+                cancellationToken: Arg.Any<CancellationToken>()
+            )
+            .Returns(RENAMED_REPO);
+        WorkItemRefresher refresher = this.CreateRefresher(
+            details: RenamedDetails(),
+            options: DependabotAdoptionOptions()
+        );
+
+        bool refreshed = await refresher.RefreshPullRequestAsync(
+            repo: REPO,
+            number: 7,
+            cancellationToken: this.CancellationToken()
+        );
+
+        Assert.True(refreshed, userMessage: "Expected the PR to be refreshed");
+        await this
+            ._notificationStateTracker.Received(1)
+            .UpdateStateAsync(
+                notification: Arg.Is<GitHubNotification>(n =>
+                    n.Repository.FullName == RENAMED_REPO
+                    && n.Repository.Url == new Uri("https://github.com/owner/renamed")
+                ),
+                details: Arg.Any<PullRequestDetails>(),
+                priority: Arg.Any<WorkPriority>(),
+                isOnHold: Arg.Any<bool>(),
+                isAdopted: Arg.Any<bool?>(),
+                cancellationToken: Arg.Any<CancellationToken>()
+            );
+        Assert.Null(this._tracker.Get(repo: REPO, number: 7));
+        Assert.NotNull(this._tracker.Get(repo: RENAMED_REPO, number: 7));
+    }
+
+    [Fact]
+    public async Task RefreshPullRequestAsync_WhenTheCurrentNameCannotBeResolved_KeepsTheRequestedNameAsync()
+    {
+        this._renameReconciler.ResolveCurrentNameAsync(
+                repository: REPO,
+                cancellationToken: Arg.Any<CancellationToken>()
+            )
+            .Returns((string?)null);
+        WorkItemRefresher refresher = this.CreateRefresher(
+            details: RenamedDetails(),
+            options: DependabotAdoptionOptions()
+        );
+
+        await refresher.RefreshPullRequestAsync(repo: REPO, number: 7, cancellationToken: this.CancellationToken());
+
+        await this
+            ._notificationStateTracker.Received(1)
+            .UpdateStateAsync(
+                notification: Arg.Is<GitHubNotification>(n => n.Repository.FullName == REPO),
+                details: Arg.Any<PullRequestDetails>(),
+                priority: Arg.Any<WorkPriority>(),
+                isOnHold: Arg.Any<bool>(),
+                isAdopted: Arg.Any<bool?>(),
+                cancellationToken: Arg.Any<CancellationToken>()
+            );
+        Assert.NotNull(this._tracker.Get(repo: REPO, number: 7));
+    }
+
+    [Fact]
+    public async Task RefreshIssueAsync_WhenServedUnderARenamedRepository_StoresItUnderTheCurrentNameAsync()
+    {
+        this._renameReconciler.ResolveCurrentNameAsync(
+                repository: REPO,
+                cancellationToken: Arg.Any<CancellationToken>()
+            )
+            .Returns(RENAMED_REPO);
+        WorkItemRefresher refresher = this.CreateRefresher(
+            details: null,
+            options: DependabotAdoptionOptions(),
+            issueDetails: BuildIssueDetails(linkedPullRequestUrl: null) with
+            {
+                Repository = new ItemRepository(
+                    Owner: "owner",
+                    Name: "renamed",
+                    Url: new Uri("https://github.com/owner/renamed")
+                ),
+            }
+        );
+
+        await refresher.RefreshIssueAsync(
+            notification: IssueNotification(),
+            cancellationToken: this.CancellationToken()
+        );
+
+        await this
+            ._notificationStateTracker.Received(1)
+            .UpdateStateAsync(
+                notification: Arg.Is<GitHubNotification>(n => n.Repository.FullName == RENAMED_REPO),
+                details: Arg.Is<IssueDetails>(d => d.Number == 292),
+                priority: Arg.Any<WorkPriority>(),
+                isOnHold: Arg.Any<bool>(),
+                cancellationToken: Arg.Any<CancellationToken>()
+            );
     }
 
     [Fact]

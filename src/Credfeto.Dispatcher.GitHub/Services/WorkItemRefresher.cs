@@ -23,6 +23,7 @@ public sealed class WorkItemRefresher : IWorkItemRefresher
     private readonly INotificationStateTracker _notificationStateTracker;
     private readonly GitHubOptions _options;
     private readonly IPullRequestDetailFetcher _pullRequestDetailFetcher;
+    private readonly IRepositoryRenameReconciler _renameReconciler;
     private readonly TimeProvider _timeProvider;
 
     public WorkItemRefresher(
@@ -30,6 +31,7 @@ public sealed class WorkItemRefresher : IWorkItemRefresher
         IIssueDetailFetcher issueDetailFetcher,
         INotificationStateTracker notificationStateTracker,
         PullRequestCheckTracker checkTracker,
+        IRepositoryRenameReconciler renameReconciler,
         IOptions<GitHubOptions> options,
         TimeProvider timeProvider,
         ILogger<WorkItemRefresher> logger
@@ -39,6 +41,7 @@ public sealed class WorkItemRefresher : IWorkItemRefresher
         this._issueDetailFetcher = issueDetailFetcher;
         this._notificationStateTracker = notificationStateTracker;
         this._checkTracker = checkTracker;
+        this._renameReconciler = renameReconciler;
         this._options = options.Value;
         this._activeLabelFilter = LinkedIssueTrust.ActiveLabelFilter(this._options.Filter.LabelFilter);
         this._timeProvider = timeProvider;
@@ -71,6 +74,11 @@ public sealed class WorkItemRefresher : IWorkItemRefresher
             return false;
         }
 
+        notification = await this.FollowPullRequestRenameAsync(
+            notification: notification,
+            details: details,
+            cancellationToken: cancellationToken
+        );
         string repo = notification.Repository.FullName;
         IReadOnlyList<BotPrRule> rules = this._options.Filter.PullRequests.AdoptionRules;
         bool isAdopted = PullRequestAdoption.IsAdopted(rules: rules, author: details.Author, headRef: details.HeadRef);
@@ -133,6 +141,12 @@ public sealed class WorkItemRefresher : IWorkItemRefresher
 
         bool isOnHold = LabelParser.IsOnHold(labels: details.Labels, noWorkFilter: this._options.Filter.NoWorkFilter);
 
+        notification = await this.FollowRenameAsync(
+            notification: notification,
+            repository: details.Repository,
+            cancellationToken: cancellationToken
+        );
+
         await this._notificationStateTracker.UpdateStateAsync(
             notification: notification,
             details: details,
@@ -148,6 +162,75 @@ public sealed class WorkItemRefresher : IWorkItemRefresher
         );
 
         return true;
+    }
+
+    // The check tracker is keyed by repository name too, so an entry under the old name is dropped.
+    private async ValueTask<GitHubNotification> FollowPullRequestRenameAsync(
+        GitHubNotification notification,
+        PullRequestDetails details,
+        CancellationToken cancellationToken
+    )
+    {
+        GitHubNotification current = await this.FollowRenameAsync(
+            notification: notification,
+            repository: details.Repository,
+            cancellationToken: cancellationToken
+        );
+
+        if (
+            !string.Equals(
+                a: current.Repository.FullName,
+                b: notification.Repository.FullName,
+                comparisonType: StringComparison.Ordinal
+            )
+        )
+        {
+            this._checkTracker.Remove(repo: notification.Repository.FullName, number: details.Number);
+        }
+
+        return current;
+    }
+
+    // Items are stored under the notification's repository name. When GitHub served the item under a different
+    // name, the repository was renamed or transferred: GitHub is asked for its current name (which also moves the
+    // stored state there), and the item is stored under that name. If the lookup fails the requested name is kept,
+    // and the next attempt tries again.
+    private async ValueTask<GitHubNotification> FollowRenameAsync(
+        GitHubNotification notification,
+        ItemRepository repository,
+        CancellationToken cancellationToken
+    )
+    {
+        string requested = notification.Repository.FullName;
+
+        if (
+            string.Equals(
+                a: repository.Owner + "/" + repository.Name,
+                b: requested,
+                comparisonType: StringComparison.Ordinal
+            )
+        )
+        {
+            return notification;
+        }
+
+        string? current = await this._renameReconciler.ResolveCurrentNameAsync(
+            repository: requested,
+            cancellationToken: cancellationToken
+        );
+
+        if (current is null || string.Equals(a: current, b: requested, comparisonType: StringComparison.Ordinal))
+        {
+            return notification;
+        }
+
+        return notification with
+        {
+            Repository = new NotificationRepository(
+                FullName: current,
+                Url: new Uri(baseUri: repository.Url, relativeUri: "/" + current)
+            ),
+        };
     }
 
     private LinkedItem? FindTrustedLinkedIssue(PullRequestDetails details)

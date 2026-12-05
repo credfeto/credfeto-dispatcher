@@ -34,6 +34,7 @@ Tracks which repositories are currently active (discovered by the scanner).
 | `Repository` | `NVARCHAR(450)` PK | Full repo name, e.g. `owner/repo` |
 | `IsActive` | `BIT` | `1` = active (seen in last scan), `0` = inactive |
 | `LastUpdated` | `DATETIMEOFFSET` | When `IsActive` was last changed |
+| `RepositoryId` | `BIGINT` | GitHub's repository database id, which survives a rename or transfer; `NULL` until it is first learned |
 
 ### `dbo.PullRequests`
 
@@ -96,6 +97,9 @@ It is a generic key/value store: the event poller also keeps its feed cursors th
 | `WorkItems_GetPrioritised` | Returns the final ordered work list for the priorities endpoint. Parameters: `@owners` and `@boostedRepos` (comma-separated, ordered), `@maxIssues` (per-owner cap on non-Urgent issues; `<= 0` means no cap) and `@user`. Applies the visibility rules of the `GetActive` procedures, picks one top issue per repo, applies the cap (Urgent and above bypass it) and orders PRs first, then Urgent and above, then boosted repos, then owner order. The in-memory store mirrors the same rules with LINQ |
 | `PullRequests_GetAll` / `Issues_GetAll` | Return every stored PR/issue (any status, on hold, inactive repos) with a comma-separated, sorted `Assignees` column, ordered by `Repository`, `Id`; optional `@owner` (part before `/`), `@repo` (part after `/`) and `@user` (same visibility rule as the `GetActive` procedures) filters. Backs the MCP `db` tool |
 | `Repos_SetActive` | MERGE to mark discovered repos active and all others inactive |
+| `Repos_GetStored` | Returns every stored repository name with its `RepositoryId` (`NULL` when not yet known) |
+| `Repos_RecordIds` | Sets `RepositoryId` for the repos named in `@repositories` (comma-separated `id:owner/name` entries) |
+| `Repos_Rename` | Moves every row stored under `@oldName` (PRs, issues, their assignee and commit author rows, dependency branches, the event poller's polling states and the `Repos` row) to `@newName` and records `@repositoryId`, in one transaction. Where both names hold the same item, the row with the newer `LastUpdated` is kept (the new name's on a tie). A case-only rename just renames the rows |
 | `PullRequests_Upsert` / `Issues_Upsert` | Insert or update a single item, plus its assignee rows (and `IsAdopted` and commit author rows for PRs) |
 | `PullRequests_CloseStale` / `Issues_CloseStale` | Close items no longer present in a scan |
 | `PullRequests_RemoveForRepositories` / `Issues_RemoveForRepositories` | Hard-delete all items, and their assignee (and PR commit author) rows, for given repos |

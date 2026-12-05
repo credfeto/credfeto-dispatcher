@@ -164,6 +164,66 @@ public sealed class IssueDetailFetcherTests : TestBase
     }
 
     [Fact]
+    public async Task FollowsARenamedRepositoryRedirectThroughTheBaseAddressAsync()
+    {
+        const string renamedIssueJson = """
+            {
+              "number": 10,
+              "title": "Test Issue",
+              "state": "open",
+              "html_url": "https://github.com/owner/renamed/issues/10"
+            }
+            """;
+
+        using SequencedResponseHandler handler = new(
+            new SequencedResponse(
+                StatusCode: HttpStatusCode.MovedPermanently,
+                Content: null,
+                ETag: null,
+                LinkUrl: null,
+                Location: new Uri("https://api.github.com/repositories/42/issues/10")
+            ),
+            new SequencedResponse(StatusCode: HttpStatusCode.OK, Content: renamedIssueJson, ETag: null, LinkUrl: null)
+        );
+        using HttpClient client = new(handler: handler, disposeHandler: false)
+        {
+            BaseAddress = new Uri(PROXY_BASE_URL),
+        };
+        this._httpClientFactory.CreateClient("GitHub").Returns(client);
+
+        IssueDetails? result = await this._fetcher.FetchAsync(
+            notification: BuildNotification("Issue"),
+            cancellationToken: this.CancellationToken()
+        );
+
+        Assert.NotNull(result);
+        Assert.Equal(
+            expected: [new Uri(EXPECTED_PROXY_ISSUE_URL), new Uri("https://proxy.example/repositories/42/issues/10")],
+            actual: handler.RequestUris
+        );
+        Assert.Equal(expected: "owner", actual: result.Repository.Owner);
+        Assert.Equal(expected: "renamed", actual: result.Repository.Name);
+        Assert.Equal(expected: new Uri("https://github.com/owner/renamed"), actual: result.Repository.Url);
+    }
+
+    [Fact]
+    public async Task KeepsTheNotificationRepositoryWhenTheIssueIsServedUnderTheSameNameAsync()
+    {
+        using HttpClient client = CreateClient(HttpStatusCode.OK, OPEN_ISSUE_JSON);
+        this._httpClientFactory.CreateClient("GitHub").Returns(client);
+
+        IssueDetails? result = await this._fetcher.FetchAsync(
+            notification: BuildNotification("Issue"),
+            cancellationToken: this.CancellationToken()
+        );
+
+        Assert.NotNull(result);
+        Assert.Equal(expected: "owner", actual: result.Repository.Owner);
+        Assert.Equal(expected: "repo", actual: result.Repository.Name);
+        Assert.Equal(expected: new Uri("https://github.com/owner/repo"), actual: result.Repository.Url);
+    }
+
+    [Fact]
     public async Task ReturnsIssueDetailsForClosedIssueAsync()
     {
         using HttpClient client = CreateClient(HttpStatusCode.OK, CLOSED_ISSUE_JSON);

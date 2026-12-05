@@ -51,6 +51,28 @@ internal static partial class DispatcherDatabase
         CancellationToken cancellationToken
     );
 
+    [SqlObjectMap("Repos_GetStored", SqlObjectType.STORED_PROCEDURE, SqlDialect.MICROSOFT_SQL_SERVER)]
+    public static partial ValueTask<IReadOnlyList<StoredRepositoryRow>> Repos_GetStoredAsync(
+        DbConnection connection,
+        CancellationToken cancellationToken
+    );
+
+    [SqlObjectMap("Repos_RecordIds", SqlObjectType.STORED_PROCEDURE, SqlDialect.MICROSOFT_SQL_SERVER)]
+    public static partial ValueTask Repos_RecordIdsAsync(
+        DbConnection connection,
+        string repositories,
+        CancellationToken cancellationToken
+    );
+
+    [SqlObjectMap("Repos_Rename", SqlObjectType.STORED_PROCEDURE, SqlDialect.MICROSOFT_SQL_SERVER)]
+    public static partial ValueTask Repos_RenameAsync(
+        DbConnection connection,
+        string oldName,
+        string newName,
+        long repositoryId,
+        CancellationToken cancellationToken
+    );
+
     [SqlObjectMap("PullRequests_Upsert", SqlObjectType.STORED_PROCEDURE, SqlDialect.MICROSOFT_SQL_SERVER)]
     public static partial ValueTask PullRequests_UpsertAsync(
         DbConnection connection,

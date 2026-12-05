@@ -145,7 +145,7 @@ public sealed class PullRequestDetailFetcher : IPullRequestDetailFetcher
             htmlUrl: pr.Url,
             notificationRepository: notification.Repository
         );
-        string repoFullName = repository.Owner + "/" + repository.Name;
+        string repoFullName = repository.FullName;
         string baseBranchName = pr.BaseRef?.Name ?? string.Empty;
 
         IReadOnlyList<PullRequestRun> runs = await this.FetchRunsAsync(

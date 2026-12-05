@@ -27,5 +27,9 @@ BEGIN
     ) AS [Entry]
   ) AS [Source] ON [Repos].[Repository] = [Source].[Repository]
   WHERE [Source].[RepositoryId] IS NOT NULL
-    AND ([Repos].[RepositoryId] IS NULL OR [Repos].[RepositoryId] <> [Source].[RepositoryId]);
+    AND (
+      [Repos].[RepositoryId] IS NULL
+      OR [Repos].[RepositoryId] < [Source].[RepositoryId]
+      OR [Repos].[RepositoryId] > [Source].[RepositoryId]
+    );
 END;

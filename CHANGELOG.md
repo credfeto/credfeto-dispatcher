@@ -123,7 +123,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Event poller re-reads plain issues when a human comments, within MaxEventRefreshesPerPoll (#292)
 - PullRequestEvents no longer dropped: every PR event re-reads that PR by number (#292)
 - Event poller carries over-budget re-reads to the next poll; /priorities asOf no longer stalls (#296)
-- Follow repository renames by GitHub repository id, not stale rows under the old name (#303)
+- Repository renames followed by GitHub repository id; old-name rows merged, auto-migrated (#303)
 ### Changed
 - Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.124.1183
 - Dependencies - Updated FunFair.CodeAnalysis to 7.1.41.1934

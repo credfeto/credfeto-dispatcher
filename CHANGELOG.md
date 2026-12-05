@@ -160,6 +160,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - SDK - Updated DotNet SDK to 11.0.100
 - Filter:IgnoredCommenters lists logins whose issue comments skip re-reads; MentionedUser not (#292)
 - Updated MSBuild.Sdk.SqlProj SDK to 5.0.0 in the database project to satisfy the SDK version check
+- Target linux-x64 only so restore no longer downloads runtime packs for other platforms (#304)
 ### Deprecated
 ### Removed
 - Removed IsUpToDate from WorkItem and PullRequestDetails as it was never populated

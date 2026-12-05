@@ -1151,6 +1151,50 @@ public sealed class RepoEventPollerTests : TestBase
         Assert.Equal(expected: 90, actual: interval);
     }
 
+    [Fact]
+    public async Task PollAsync_WithNoTrackedRepos_PollsTheDiscoveredActiveReposOnlyAsync()
+    {
+        this._activeRepoTracker.GetActiveReposAsync(Arg.Any<CancellationToken>()).Returns([]);
+        const string userRepos = """
+            [
+                {"full_name":"other/archived","archived":true,"disabled":false,"permissions":{"push":true},"id":2},
+                {"full_name":"owner/repo","archived":false,"disabled":false,"permissions":{"push":true},"id":1}
+            ]
+            """;
+
+        using SequencedResponseHandler handler = new(Ok(userRepos), Ok(EMPTY_JSON), Ok(EMPTY_JSON));
+        using HttpClient client = this.UseSequencedClient(handler);
+
+        await this.CreatePoller().PollAsync(this.CancellationToken());
+
+        IReadOnlyList<string?> requested = [.. handler.RequestUris.Select(static uri => uri?.PathAndQuery)];
+        Assert.Equal(
+            expected:
+            [
+                "/user/repos?affiliation=owner,collaborator,organization_member&per_page=100",
+                "/repos/owner/repo/events?per_page=30",
+                "/users/owner/events?per_page=30",
+            ],
+            actual: requested
+        );
+        Assert.Equal(expected: 1, actual: this._checkRefresher.CallCount);
+    }
+
+    [Fact]
+    public async Task PollAsync_WithNoTrackedOrDiscoveredRepos_PollsNothingAsync()
+    {
+        this._activeRepoTracker.GetActiveReposAsync(Arg.Any<CancellationToken>()).Returns([]);
+
+        using SequencedResponseHandler handler = new(Ok(EMPTY_JSON));
+        using HttpClient client = this.UseSequencedClient(handler);
+
+        int? interval = await this.CreatePoller().PollAsync(this.CancellationToken());
+
+        Assert.Null(interval);
+        Assert.Single(handler.RequestUris);
+        Assert.Equal(expected: 0, actual: this._checkRefresher.CallCount);
+    }
+
     private static string TrimmedPullRequestEventJson(string id, int number, string action, string repo = REPO)
     {
         // The shape the Events API sends now: no html_url, title, state or labels.

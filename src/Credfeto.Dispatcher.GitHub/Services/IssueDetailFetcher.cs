@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -78,9 +78,10 @@ public sealed class IssueDetailFetcher : IIssueDetailFetcher
 
         Uri? linkedPullRequestUrl = issue.PullRequest is not null ? new Uri(issue.PullRequest.HtmlUrl) : null;
 
-        string repoFullName = notification.Repository.FullName;
-        string[] repoParts = repoFullName.Split('/');
-        ItemRepository repository = new(Owner: repoParts[0], Name: repoParts[1], Url: notification.Repository.Url);
+        ItemRepository repository = RepositoryNames.ToItemRepository(
+            htmlUrl: issue.HtmlUrl,
+            notificationRepository: notification.Repository
+        );
         LastNotification lastNotification = new(Id: notification.Id, Timestamp: notification.UpdatedAt);
 
         return new IssueDetails(
@@ -169,9 +170,10 @@ public sealed class IssueDetailFetcher : IIssueDetailFetcher
             return null;
         }
 
-        using HttpRequestMessage request = new(method: HttpMethod.Get, requestUri: requestUri);
-        using HttpResponseMessage response = await httpClient.SendAsync(
-            request: request,
+        using HttpResponseMessage response = await httpClient.GetFollowingRedirectAsync(
+            requestUri: requestUri,
+            eTag: null,
+            logger: this._logger,
             cancellationToken: cancellationToken
         );
 

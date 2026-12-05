@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Credfeto.Dispatcher.GitHub.DataTypes;
 using Credfeto.Dispatcher.GitHub.Interfaces;
 using Credfeto.Dispatcher.GitHub.Models;
+using Microsoft.Extensions.Logging;
 
 namespace Credfeto.Dispatcher.GitHub.Services;
 
@@ -100,10 +101,12 @@ public sealed class PullRequestDetailFetcher : IPullRequestDetailFetcher
         """;
 
     private readonly IHttpClientFactory _httpClientFactory;
+    private readonly ILogger<PullRequestDetailFetcher> _logger;
 
-    public PullRequestDetailFetcher(IHttpClientFactory httpClientFactory)
+    public PullRequestDetailFetcher(IHttpClientFactory httpClientFactory, ILogger<PullRequestDetailFetcher> logger)
     {
         this._httpClientFactory = httpClientFactory;
+        this._logger = logger;
     }
 
     public async ValueTask<PullRequestDetails?> FetchAsync(
@@ -137,7 +140,12 @@ public sealed class PullRequestDetailFetcher : IPullRequestDetailFetcher
             return null;
         }
 
-        string repoFullName = notification.Repository.FullName;
+        // GraphQL resolves a renamed repository's old name, so the PR's own URL carries the current one.
+        ItemRepository repository = RepositoryNames.ToItemRepository(
+            htmlUrl: pr.Url,
+            notificationRepository: notification.Repository
+        );
+        string repoFullName = repository.FullName;
         string baseBranchName = pr.BaseRef?.Name ?? string.Empty;
 
         IReadOnlyList<PullRequestRun> runs = await this.FetchRunsAsync(
@@ -147,18 +155,16 @@ public sealed class PullRequestDetailFetcher : IPullRequestDetailFetcher
             cancellationToken: cancellationToken
         );
 
-        return BuildPullRequestDetails(notification: notification, pr: pr, repoFullName: repoFullName, runs: runs);
+        return BuildPullRequestDetails(notification: notification, pr: pr, repository: repository, runs: runs);
     }
 
     private static PullRequestDetails BuildPullRequestDetails(
         GitHubNotification notification,
         GraphQlPullRequestData pr,
-        string repoFullName,
+        ItemRepository repository,
         IReadOnlyList<PullRequestRun> runs
     )
     {
-        string[] repoParts = repoFullName.Split('/');
-        ItemRepository repository = new(Owner: repoParts[0], Name: repoParts[1], Url: notification.Repository.Url);
         LastNotification lastNotification = new(Id: notification.Id, Timestamp: notification.UpdatedAt);
 
         return new PullRequestDetails(
@@ -401,9 +407,10 @@ public sealed class PullRequestDetailFetcher : IPullRequestDetailFetcher
     {
         HttpClient httpClient = this._httpClientFactory.CreateClient("GitHub");
 
-        using HttpRequestMessage request = new(method: HttpMethod.Get, requestUri: url);
-        using HttpResponseMessage response = await httpClient.SendAsync(
-            request: request,
+        using HttpResponseMessage response = await httpClient.GetFollowingRedirectAsync(
+            requestUri: new Uri(uriString: url, uriKind: UriKind.RelativeOrAbsolute),
+            eTag: null,
+            logger: this._logger,
             cancellationToken: cancellationToken
         );
 

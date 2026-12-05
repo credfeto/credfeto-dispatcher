@@ -46,6 +46,7 @@ public static class StorageSetup
             .AddSingleton<IFeedFreshnessStore, FeedFreshnessStore>()
             .AddSingleton<INotificationStateTracker, NotificationStateTracker>()
             .AddSingleton<IDependencyBranchStore, DependencyBranchStore>()
+            .AddSingleton<IRepositoryRenameStore, RepositoryRenameStore>()
             .AddSingleton<IWorkItemRepository, WorkItemRepository>()
             .AddSingleton<IDispatcherStoreSnapshotLoader, NullDispatcherStoreSnapshotLoader>();
     }

@@ -165,6 +165,7 @@ public sealed class GitHubPollingWorkerTests : TestBase
             issueDetailFetcher: issueFetcher ?? new FakeIssueFetcher(result: null),
             notificationStateTracker: this._stateTracker,
             checkTracker: new PullRequestCheckTracker(TimeProvider.System),
+            renameReconciler: GetSubstitute<IRepositoryRenameReconciler>(),
             options: workerOptions,
             timeProvider: TimeProvider.System,
             logger: this.GetTypedLogger<WorkItemRefresher>()

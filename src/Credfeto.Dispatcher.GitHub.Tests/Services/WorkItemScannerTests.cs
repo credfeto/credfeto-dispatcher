@@ -413,6 +413,7 @@ public sealed class WorkItemScannerTests : TestBase
     private readonly IWorkItemRepository _workItemRepository;
     private readonly IFeedFreshnessStore _feedFreshnessStore;
     private readonly PullRequestCheckTracker _checkTracker;
+    private readonly IRepositoryRenameReconciler _renameReconciler;
 
     public WorkItemScannerTests()
     {
@@ -421,6 +422,7 @@ public sealed class WorkItemScannerTests : TestBase
         this._notificationStateTracker = GetSubstitute<INotificationStateTracker>();
         this._workItemRepository = GetSubstitute<IWorkItemRepository>();
         this._feedFreshnessStore = GetSubstitute<IFeedFreshnessStore>();
+        this._renameReconciler = GetSubstitute<IRepositoryRenameReconciler>();
         this._checkTracker = new PullRequestCheckTracker(MockDateTimeSources.Past);
     }
 
@@ -443,6 +445,7 @@ public sealed class WorkItemScannerTests : TestBase
             pullRequestDetailFetcher: pullRequestDetailFetcher ?? new FakePullRequestDetailFetcher(result: null),
             checkTracker: this._checkTracker,
             feedFreshnessStore: this._feedFreshnessStore,
+            renameReconciler: this._renameReconciler,
             options: Options.Create(options ?? new GitHubOptions()),
             timeProvider: timeProvider ?? MockDateTimeSources.Past,
             logger: this.GetTypedLogger<WorkItemScanner>()
@@ -1518,6 +1521,38 @@ public sealed class WorkItemScannerTests : TestBase
             .UpdateActiveReposAsync(
                 activeRepos: Arg.Is<System.Collections.Generic.IReadOnlyList<string>>(r =>
                     r.Count == 1 && r[0] == REPO
+                ),
+                cancellationToken: Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task ScanAsync_WithDiscoveredRepos_ReconcilesRenamesWithTheirRepositoryIdsAsync()
+    {
+        const string userReposWithIdJson = """
+            [{
+              "id": 42,
+              "full_name": "owner/repo",
+              "archived": false,
+              "disabled": false,
+              "permissions": {"push": true}
+            }]
+            """;
+
+        using HttpClient repoClient = CreateClient(HttpStatusCode.OK, userReposWithIdJson);
+        using HttpClient prClient = CreateClient(HttpStatusCode.OK, EMPTY_JSON);
+        using HttpClient issueClient = CreateClient(HttpStatusCode.OK, EMPTY_JSON);
+        this._httpClientFactory.CreateClient("GitHub").Returns(repoClient, prClient, issueClient);
+
+        WorkItemScanner scanner = this.CreateScanner();
+
+        await scanner.ScanAsync(this.CancellationToken());
+
+        await this
+            ._renameReconciler.Received(1)
+            .ReconcileAsync(
+                discovered: Arg.Is<IReadOnlyList<RepositoryIdentity>>(r =>
+                    r.Count == 1 && r[0].Repository == REPO && r[0].RepositoryId == 42
                 ),
                 cancellationToken: Arg.Any<CancellationToken>()
             );

@@ -20,6 +20,7 @@ public static class InMemoryStorageSetup
             .AddSingleton<IFeedFreshnessStore, FeedFreshnessStore>()
             .AddSingleton<INotificationStateTracker, InMemoryNotificationStateTracker>()
             .AddSingleton<IDependencyBranchStore, InMemoryDependencyBranchStore>()
+            .AddSingleton<IRepositoryRenameStore, InMemoryRepositoryRenameStore>()
             .AddSingleton<IWorkItemRepository, InMemoryWorkItemRepository>()
             .AddSingleton<DispatcherStoreSnapshotStore>()
             .AddSingleton<IDispatcherStoreSnapshotLoader, DispatcherStoreSnapshotLoader>()

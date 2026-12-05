@@ -66,6 +66,11 @@ internal sealed class SequencedResponseHandler : HttpMessageHandler
             response.Headers.Add(name: "Link", value: $"<{spec.LinkUrl}>; rel=\"next\"");
         }
 
+        if (spec.Location is not null)
+        {
+            response.Headers.Location = spec.Location;
+        }
+
         return response;
     }
 }

@@ -18,5 +18,6 @@ internal sealed record DispatcherStoreSnapshotData(
     AssigneeSnapshotRow[]? PullRequestAssignees,
     AssigneeSnapshotRow[]? IssueAssignees,
     AssigneeSnapshotRow[]? PullRequestCommitAuthors,
-    DependencyBranchRow[]? DependencyBranches = null
+    DependencyBranchRow[]? DependencyBranches = null,
+    Dictionary<string, long>? RepositoryIds = null
 );

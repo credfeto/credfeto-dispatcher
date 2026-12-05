@@ -339,7 +339,10 @@ public sealed class PullRequestDetailFetcherTests : TestBase
     public PullRequestDetailFetcherTests()
     {
         this._httpClientFactory = GetSubstitute<System.Net.Http.IHttpClientFactory>();
-        this._fetcher = new PullRequestDetailFetcher(this._httpClientFactory);
+        this._fetcher = new PullRequestDetailFetcher(
+            httpClientFactory: this._httpClientFactory,
+            logger: this.GetTypedLogger<PullRequestDetailFetcher>()
+        );
     }
 
     private static HttpClient CreateClient(HttpStatusCode statusCode, string? content = null)
@@ -453,6 +456,31 @@ public sealed class PullRequestDetailFetcherTests : TestBase
             result.HasDetail,
             userMessage: "Expected notification-fetched details to be marked as having detail"
         );
+    }
+
+    [Fact]
+    public async Task TakesTheRepositoryNameFromThePullRequestUrlWhenTheRepositoryWasRenamedAsync()
+    {
+        string renamedPrJson = OPEN_PR_JSON.Replace(
+            oldValue: "https://github.com/owner/repo/pull/42",
+            newValue: "https://github.com/owner/renamed/pull/42",
+            comparisonType: StringComparison.Ordinal
+        );
+        using HttpClient graphQlClient = CreateClient(HttpStatusCode.OK, renamedPrJson);
+        using HttpClient notFoundClient = CreateClient(HttpStatusCode.NotFound);
+        this._httpClientFactory.CreateClient("GitHub").Returns(graphQlClient, notFoundClient);
+
+        GitHubNotification notification = BuildNotification(type: "PullRequest", reason: "mention");
+
+        PullRequestDetails? result = await this._fetcher.FetchAsync(
+            notification: notification,
+            cancellationToken: this.CancellationToken()
+        );
+
+        Assert.NotNull(result);
+        Assert.Equal(expected: "owner", actual: result.Repository.Owner);
+        Assert.Equal(expected: "renamed", actual: result.Repository.Name);
+        Assert.Equal(expected: new Uri("https://github.com/owner/renamed"), actual: result.Repository.Url);
     }
 
     [Fact]

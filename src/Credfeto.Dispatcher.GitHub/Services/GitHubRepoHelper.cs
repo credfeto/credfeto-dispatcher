@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using System.Threading;
 using System.Threading.Tasks;
+using Credfeto.Dispatcher.GitHub.DataTypes;
 using Credfeto.Dispatcher.GitHub.Models;
 using Credfeto.Dispatcher.GitHub.Services.LoggingExtensions;
 using Microsoft.Extensions.Logging;
@@ -29,11 +30,18 @@ public sealed class GitHubRepoHelper
     internal async Task<(
         bool DiscoveryComplete,
         IReadOnlyList<string> Active,
-        IReadOnlyList<string> Inactive
+        IReadOnlyList<string> Inactive,
+        IReadOnlyList<RepositoryIdentity> Identities
     )> DiscoverReposAsync(Func<ApiUserRepo, bool> shouldInclude, CancellationToken cancellationToken)
     {
+        // Sort order: the order GitHub lists the repositories in.
         List<string> active = [];
+
+        // Sort order: the order GitHub lists the repositories in.
         List<string> inactive = [];
+
+        // Sort order: the order GitHub lists the repositories in.
+        List<RepositoryIdentity> identities = [];
         string? url = USER_REPOS_URL;
 
         while (url is not null)
@@ -46,7 +54,7 @@ public sealed class GitHubRepoHelper
 
             if (items is null)
             {
-                return (false, active, inactive);
+                return (false, active, inactive, identities);
             }
 
             foreach (ApiUserRepo repo in items)
@@ -54,6 +62,11 @@ public sealed class GitHubRepoHelper
                 if (shouldInclude(repo))
                 {
                     active.Add(repo.FullName);
+
+                    if (repo.Id != 0)
+                    {
+                        identities.Add(new(Repository: repo.FullName, RepositoryId: repo.Id));
+                    }
                 }
                 else if (repo.Archived || repo.Disabled)
                 {
@@ -64,7 +77,7 @@ public sealed class GitHubRepoHelper
             url = nextUrl;
         }
 
-        return (true, active, inactive);
+        return (true, active, inactive, identities);
     }
 
     internal async ValueTask<(T[]? items, string? nextUrl, HttpStatusCode? failureStatus)> GetPagedAsync<T>(
@@ -139,12 +152,10 @@ public sealed class GitHubRepoHelper
     {
         HttpClient httpClient = this._httpClientFactory.CreateClient("GitHub");
 
-        using HttpRequestMessage request = new(method: HttpMethod.Get, requestUri: url);
-
-        ETagHeaderUtility.ApplyIfNoneMatch(request: request, eTag: eTag);
-
-        using HttpResponseMessage response = await httpClient.SendAsync(
-            request: request,
+        using HttpResponseMessage response = await httpClient.GetFollowingRedirectAsync(
+            requestUri: new Uri(uriString: url, uriKind: UriKind.RelativeOrAbsolute),
+            eTag: eTag,
+            logger: this._logger,
             cancellationToken: cancellationToken
         );
 

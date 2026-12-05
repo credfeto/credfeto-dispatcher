@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
@@ -51,7 +51,7 @@ public sealed class ModifiedIssueMentionPoller : IModifiedIssueMentionPoller
 
         if (repos.Count == 0)
         {
-            (_, repos, _) = await this._helper.DiscoverReposAsync(
+            (_, repos, _, _) = await this._helper.DiscoverReposAsync(
                 shouldInclude: this.ShouldIncludeRepo,
                 cancellationToken: cancellationToken
             );

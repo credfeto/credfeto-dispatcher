@@ -25,6 +25,7 @@ public sealed class WorkItemScanner : IWorkItemScanner
     private readonly INotificationStateTracker _notificationStateTracker;
     private readonly GitHubOptions _options;
     private readonly IPullRequestDetailFetcher _pullRequestDetailFetcher;
+    private readonly IRepositoryRenameReconciler _renameReconciler;
     private readonly TimeProvider _timeProvider;
     private readonly IWorkItemRepository _workItemRepository;
 
@@ -36,11 +37,13 @@ public sealed class WorkItemScanner : IWorkItemScanner
         IPullRequestDetailFetcher pullRequestDetailFetcher,
         PullRequestCheckTracker checkTracker,
         IFeedFreshnessStore feedFreshnessStore,
+        IRepositoryRenameReconciler renameReconciler,
         IOptions<GitHubOptions> options,
         TimeProvider timeProvider,
         ILogger<WorkItemScanner> logger
     )
     {
+        this._renameReconciler = renameReconciler;
         this._checkTracker = checkTracker;
         this._feedFreshnessStore = feedFreshnessStore;
         this._helper = helper;
@@ -58,11 +61,15 @@ public sealed class WorkItemScanner : IWorkItemScanner
     {
         DateTimeOffset scanStart = this._timeProvider.GetUtcNow();
 
-        (bool discoveryComplete, IReadOnlyList<string> repos, IReadOnlyList<string> inactiveRepos) =
-            await this._helper.DiscoverReposAsync(
-                shouldInclude: this.ShouldIncludeRepo,
-                cancellationToken: cancellationToken
-            );
+        (
+            bool discoveryComplete,
+            IReadOnlyList<string> repos,
+            IReadOnlyList<string> inactiveRepos,
+            IReadOnlyList<RepositoryIdentity> identities
+        ) = await this._helper.DiscoverReposAsync(
+            shouldInclude: this.ShouldIncludeRepo,
+            cancellationToken: cancellationToken
+        );
 
         if (inactiveRepos.Count > 0)
         {
@@ -81,6 +88,9 @@ public sealed class WorkItemScanner : IWorkItemScanner
         }
 
         await this._activeRepoTracker.UpdateActiveReposAsync(activeRepos: repos, cancellationToken: cancellationToken);
+
+        // Moves anything stored under a repository's old name before the repositories are scanned under the new one.
+        await this._renameReconciler.ReconcileAsync(discovered: identities, cancellationToken: cancellationToken);
 
         this._logger.LogDiscoveredRepos(count: repos.Count);
 

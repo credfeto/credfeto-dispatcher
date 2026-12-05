@@ -1,3 +1,4 @@
+using System.Net.Http;
 using Credfeto.Dispatcher.GitHub.Configuration;
 using Credfeto.Dispatcher.GitHub.Interfaces;
 using Credfeto.Dispatcher.GitHub.Services;
@@ -25,7 +26,40 @@ public sealed class GitHubSetupTests : DependencyInjectionTestsBase
             .AddMockedService<IDependencyBranchStore>()
             .AddMockedService<IFeedFreshnessStore>()
             .AddMockedService<INotificationStateTracker>()
+            .AddMockedService<IRepositoryRenameStore>()
             .AddMockedService<IWorkItemRepository>();
+    }
+
+    [Fact]
+    public void GitHubHttpClientShouldNotFollowRedirectsItself()
+    {
+        using ServiceProvider serviceProvider = Configure(new ServiceCollection()).BuildServiceProvider();
+        IHttpMessageHandlerFactory factory = serviceProvider.GetRequiredService<IHttpMessageHandlerFactory>();
+
+        HttpMessageHandler handler = factory.CreateHandler("GitHub");
+
+        while (handler is DelegatingHandler { InnerHandler: { } inner })
+        {
+            handler = inner;
+        }
+
+        SocketsHttpHandler primary = Assert.IsType<SocketsHttpHandler>(handler);
+        Assert.False(
+            condition: primary.AllowAutoRedirect,
+            userMessage: "Redirects must be followed by GetFollowingRedirectAsync"
+        );
+    }
+
+    [Fact]
+    public void RepositoryRenameReconcilerShouldBeRegistered()
+    {
+        this.RequireService<IRepositoryRenameReconciler>();
+    }
+
+    [Fact]
+    public void RepositoryRenameReconcilerShouldBeOfCorrectType()
+    {
+        this.RequireServiceInCollectionFor<IRepositoryRenameReconciler, RepositoryRenameReconciler>();
     }
 
     [Fact]

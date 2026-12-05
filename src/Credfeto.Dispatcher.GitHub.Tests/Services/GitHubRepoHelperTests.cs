@@ -73,6 +73,75 @@ public sealed class GitHubRepoHelperTests : TestBase
     }
 
     [Fact]
+    public async Task GetWithETagAsync_WhenRepositoryWasRenamed_FollowsTheRedirectOnTheBaseAddressAsync()
+    {
+        const string renamedRepoJson = """{"id": 42, "full_name": "owner/renamed"}""";
+
+        using SequencedResponseHandler handler = new(
+            new SequencedResponse(
+                StatusCode: HttpStatusCode.MovedPermanently,
+                Content: null,
+                ETag: null,
+                LinkUrl: null,
+                Location: new System.Uri("https://api.github.com/repositories/42")
+            ),
+            new SequencedResponse(StatusCode: HttpStatusCode.OK, Content: renamedRepoJson, ETag: null, LinkUrl: null)
+        );
+        using HttpClient client = new(handler: handler, disposeHandler: false)
+        {
+            BaseAddress = new System.Uri("https://proxy.example/api/"),
+        };
+        this._httpClientFactory.CreateClient("GitHub").Returns(client);
+
+        GitHubRepoHelper helper = this.CreateHelper();
+
+        ETagResult<ApiUserRepo> result = await helper.GetWithETagAsync(
+            url: "repos/owner/repo",
+            jsonTypeInfo: NotificationSerializerContext.Default.ApiUserRepo,
+            eTag: null,
+            cancellationToken: this.CancellationToken()
+        );
+
+        Assert.NotNull(result.Item);
+        Assert.Equal(expected: 42, actual: result.Item.Id);
+        Assert.Equal(expected: "owner/renamed", actual: result.Item.FullName);
+        Assert.Equal(
+            expected:
+            [
+                new System.Uri("https://proxy.example/api/repos/owner/repo"),
+                new System.Uri("https://proxy.example/api/repositories/42"),
+            ],
+            actual: handler.RequestUris
+        );
+    }
+
+    [Fact]
+    public async Task GetWithETagAsync_WhenRedirectHasNoLocation_ReturnsTheRedirectAsAFailureAsync()
+    {
+        using SequencedResponseHandler handler = new(
+            new SequencedResponse(StatusCode: HttpStatusCode.MovedPermanently, Content: null, ETag: null, LinkUrl: null)
+        );
+        using HttpClient client = new(handler: handler, disposeHandler: false)
+        {
+            BaseAddress = new System.Uri("https://proxy.example/"),
+        };
+        this._httpClientFactory.CreateClient("GitHub").Returns(client);
+
+        GitHubRepoHelper helper = this.CreateHelper();
+
+        ETagResult<ApiUserRepo> result = await helper.GetWithETagAsync(
+            url: "repos/owner/repo",
+            jsonTypeInfo: NotificationSerializerContext.Default.ApiUserRepo,
+            eTag: null,
+            cancellationToken: this.CancellationToken()
+        );
+
+        Assert.Null(result.Item);
+        Assert.Equal(expected: HttpStatusCode.MovedPermanently, actual: result.FailureStatus);
+        Assert.Single(handler.RequestUris);
+    }
+
+    [Fact]
     public async Task GetPagedWithETagAsync_WhenStoredETagProvided_SendsIfNoneMatchHeaderAsync()
     {
         (HttpClient client, FixedResponseHandler handler) = HttpClientTestFactory.CreateWithHandler(

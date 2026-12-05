@@ -519,7 +519,8 @@ public sealed partial class InMemoryDispatcherStore
                 PullRequestAssignees: ExportAssignees(this._pullRequestAssignees),
                 IssueAssignees: ExportAssignees(this._issueAssignees),
                 PullRequestCommitAuthors: ExportAssignees(this._pullRequestCommitAuthors),
-                DependencyBranches: this.ExportDependencyBranchesNoLock()
+                DependencyBranches: this.ExportDependencyBranchesNoLock(),
+                RepositoryIds: this.ExportRepositoryIdsNoLock()
             );
         }
     }
@@ -543,6 +544,7 @@ public sealed partial class InMemoryDispatcherStore
             ImportAssignees(target: this._issueAssignees, source: snapshot.IssueAssignees);
             ImportAssignees(target: this._pullRequestCommitAuthors, source: snapshot.PullRequestCommitAuthors);
             this.ImportDependencyBranchesNoLock(snapshot.DependencyBranches);
+            this.ImportRepositoryIdsNoLock(snapshot.RepositoryIds);
         }
     }
 

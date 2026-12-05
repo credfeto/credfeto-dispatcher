@@ -50,6 +50,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Add stateless MCP server on /mcp exposing priorities and db tools for AI assistants (#247)
 - Event poller refreshes PRs on new dependency branches and issues on issue-numbered branches (#292)
 ### Fixed
+- Apply the Logging:LogLevel levels and category overrides to Serilog (#308)
 - Move container base to runtime-deps 11.0 resolute chiseled-extra so the AOT binary starts (#276)
 - /priorities no longer hides issues behind an unadopted open PR assigned only to others (#260)
 - EF Core comparers trimmed away causing MissingMethodException; keep EF Core and Ben.Demystifier

@@ -158,10 +158,10 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Label filter list is whitespace-filtered once at poller creation, not per item on every scan (#199)
 - /priorities ordering, filtering and cap computed in the WorkItems_GetPrioritised stored procedure
 - Target .NET 11 and enable runtime-async (#270)
-- SDK - Updated DotNet SDK to 11.0.100
 - Filter:IgnoredCommenters lists logins whose issue comments skip re-reads; MentionedUser not (#292)
 - Updated MSBuild.Sdk.SqlProj SDK to 5.0.0 in the database project to satisfy the SDK version check
 - Target linux-x64 only so restore no longer downloads runtime packs for other platforms (#304)
+- SDK - Updated DotNet SDK to 11.0.101
 ### Deprecated
 ### Removed
 - Removed IsUpToDate from WorkItem and PullRequestDetails as it was never populated

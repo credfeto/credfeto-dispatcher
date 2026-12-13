@@ -45,6 +45,7 @@ jobs:
         with:
           clean: true
           fetch-depth: 1
+          persist-credentials: false
 
       - name: "Ensure sqlcmd is available"
         shell: bash

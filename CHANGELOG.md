@@ -10,6 +10,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 
 ## [Unreleased]
 ### Security
+- Docker - move the runtime image to distroless cc-debian13 with ICU, pinned by digest - #317
 - Stop /priorities leaking raw exception details (incl. SQL connection info); log them server-side
 - Pin System.Security.Cryptography.Pkcs to 10.0.13 (GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7)
 - Issue detail fetches use a relative path via the ApiBaseUrl proxy, failing if leaving it (#180)

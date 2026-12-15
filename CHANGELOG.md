@@ -127,6 +127,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Event poller carries over-budget re-reads to the next poll; /priorities asOf no longer stalls (#296)
 - Repository renames followed by GitHub repository id; old-name rows merged, auto-migrated (#303)
 - Set persist-credentials: false on repo-owned actions/checkout steps
+- AOT binary starts on Debian 13: glibc-compat shim for libm float calls bound to GLIBC_2.43 (#317)
 ### Changed
 - Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.124.1183
 - Dependencies - Updated FunFair.CodeAnalysis to 7.1.41.1934

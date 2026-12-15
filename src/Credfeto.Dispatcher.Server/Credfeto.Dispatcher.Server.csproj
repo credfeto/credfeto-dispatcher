@@ -49,6 +49,12 @@
     <!-- error NU1903: Warning As Error: Package 'System.Private.Uri' 4.3.0 has a known high severity vulnerability -->
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-xhfc-gr8f-ffwc" />
   </ItemGroup>
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-x64'">
+    <!-- Debian 13 (glibc 2.41) runtime image: route the eight libm float functions that a glibc 2.43+
+         build binds to GLIBC_2.43 back to their GLIBC_2.2.5 versions (see glibc-compat.c). -->
+    <NativeLibrary Include="$(MSBuildThisFileDirectory)glibc-compat.c" />
+    <LinkerArg Include="-Wl,--wrap=acosf,--wrap=acoshf,--wrap=asinf,--wrap=atan2f,--wrap=atanhf,--wrap=coshf,--wrap=log10f,--wrap=sinhf" />
+  </ItemGroup>
   <ItemGroup>
     <TrimmerRootAssembly Include="System.Web.HttpUtility" />
     <TrimmerRootAssembly Include="System.Diagnostics.FileVersionInfo" />

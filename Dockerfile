@@ -1,4 +1,16 @@
-FROM mcr.microsoft.com/dotnet/runtime-deps:11.0-resolute-chiseled-extra@sha256:f1d332168cb99b8c15449961c44b9336f76784ac6410cc19f772757f25f64f6d
+# ICU source: Microsoft.Data.SqlClient refuses invariant globalization, and distroless cc ships no ICU
+FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS icu
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libicu76=76.1-4 \
+    && mkdir /icu \
+    && cp -a /usr/lib/*-linux-gnu/libicu*.so.76* /icu/ \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM gcr.io/distroless/cc-debian13@sha256:d3060f1f46d2e4b2e11b5dfc1244df4402ec9f3e3cc2ecca5eae6bd1ee76890a
+
+# ICU from the trixie stage (same Debian release as the base, so same glibc and libstdc++)
+COPY --from=icu /icu/ /usr/lib/
 
 WORKDIR /usr/src/app
 
@@ -6,8 +18,11 @@ WORKDIR /usr/src/app
 COPY Credfeto.Dispatcher.Server .
 COPY appsettings.json .
 
+# Keep the uid/gid used by earlier images so existing volumes stay writable
+USER 1654:1654
+
 # Fail the image build, not production, if the binary cannot start in this runtime base
-# (glibc, ICU, OpenSSL or DI problems). Exec form: the chiseled image has no shell.
+# (glibc, ICU, OpenSSL or DI problems). Exec form: the distroless image has no shell.
 RUN [ "/usr/src/app/Credfeto.Dispatcher.Server", "--self-test" ]
 
 EXPOSE 8080

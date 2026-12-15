@@ -10,6 +10,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 
 ## [Unreleased]
 ### Security
+- Docker - move the runtime image to distroless cc-debian13 with ICU, pinned by digest - #317
 - Stop /priorities leaking raw exception details (incl. SQL connection info); log them server-side
 - Pin System.Security.Cryptography.Pkcs to 10.0.13 (GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7)
 - Issue detail fetches use a relative path via the ApiBaseUrl proxy, failing if leaving it (#180)
@@ -125,6 +126,8 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - PullRequestEvents no longer dropped: every PR event re-reads that PR by number (#292)
 - Event poller carries over-budget re-reads to the next poll; /priorities asOf no longer stalls (#296)
 - Repository renames followed by GitHub repository id; old-name rows merged, auto-migrated (#303)
+- Set persist-credentials: false on repo-owned actions/checkout steps
+- AOT binary starts on Debian 13: glibc-compat shim for libm float calls bound to GLIBC_2.43 (#317)
 ### Changed
 - Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.124.1183
 - Dependencies - Updated FunFair.CodeAnalysis to 7.1.41.1934

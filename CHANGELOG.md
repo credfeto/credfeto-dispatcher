@@ -176,6 +176,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Ben.Demystifier dependency (via Serilog.Enrichers.Demystifier) as it is not AOT-compatible
 - Removed the unused src/FunFair.props file
 - Removed unused Credfeto.Random package and AddRandomNumbers registration (#283)
+- Removed deprecated ErikEJ.DacFX.TSQLSmellSCA package reference - #320
 ### Deployment Changes
 - Removed Priorities config section; StuckDependabotTimeoutHours and MaxIssues now under GitHub:Filter
 

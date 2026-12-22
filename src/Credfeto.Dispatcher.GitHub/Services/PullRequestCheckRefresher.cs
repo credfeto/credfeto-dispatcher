@@ -99,8 +99,10 @@ public sealed class PullRequestCheckRefresher : IPullRequestCheckRefresher
             );
         }
 
+        string url = BuildRunsUrl(candidate.Repo, candidate.HeadSha);
+
         ETagResult<ApiWorkflowRunsResponse> result = await this._helper.GetWithETagAsync(
-            url: BuildRunsUrl(candidate.Repo, candidate.HeadSha),
+            url: url,
             jsonTypeInfo: NotificationSerializerContext.Default.ApiWorkflowRunsResponse,
             eTag: candidate.ETag,
             cancellationToken: cancellationToken

@@ -629,7 +629,7 @@ public sealed partial class InMemoryDispatcherStore
         where TKey : notnull
     {
         target.Clear();
-        target.EnsureCapacity(source.Count);
+        _ = target.EnsureCapacity(source.Count);
 
         foreach (TValue value in source)
         {

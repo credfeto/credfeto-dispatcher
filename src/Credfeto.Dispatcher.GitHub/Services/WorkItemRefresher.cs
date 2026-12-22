@@ -207,15 +207,18 @@ public sealed class WorkItemRefresher : IWorkItemRefresher
             cancellationToken: cancellationToken
         );
 
-        return current is null || StringComparer.Ordinal.Equals(x: current, y: requested)
-            ? notification
-            : notification with
-            {
-                Repository = new NotificationRepository(
-                    FullName: current,
-                    Url: new Uri(baseUri: repository.Url, relativeUri: "/" + current)
-                ),
-            };
+        if (current is null || StringComparer.Ordinal.Equals(x: current, y: requested))
+        {
+            return notification;
+        }
+
+        Uri url = new(baseUri: repository.Url, relativeUri: "/" + current);
+        NotificationRepository renamed = new(FullName: current, Url: url);
+
+        return notification with
+        {
+            Repository = renamed,
+        };
     }
 
     private LinkedItem? FindTrustedLinkedIssue(PullRequestDetails details)

@@ -26,12 +26,8 @@ public static class LinkedIssueTrust
 
     public static bool PassesLabelFilter(IReadOnlyList<string> labels, IReadOnlyList<string> activeLabelFilter)
     {
-        if (activeLabelFilter.Count == 0)
-        {
-            return true;
-        }
-
-        return labels.Any(label => activeLabelFilter.Any(filter => LabelParser.FuzzyEquals(label, filter)));
+        return activeLabelFilter.Count == 0
+            || labels.Any(label => activeLabelFilter.Any(filter => LabelParser.FuzzyEquals(label, filter)));
     }
 
     // A PR that fails its own label filter is still trusted when it is unambiguously "the author's own
@@ -44,19 +40,18 @@ public static class LinkedIssueTrust
         IReadOnlyList<string> activeLabelFilter
     )
     {
-        if (string.IsNullOrEmpty(author) || commitAuthors.Count == 0)
-        {
-            return null;
-        }
+        return IsSoleCommitAuthor(author: author, commitAuthors: commitAuthors)
+            ? linkedItems.FirstOrDefault(issue =>
+                issue.Assignees.Any(assignee => StringComparer.OrdinalIgnoreCase.Equals(x: assignee, y: author))
+                && PassesLabelFilter(issue.Labels, activeLabelFilter)
+            )
+            : null;
+    }
 
-        if (!commitAuthors.All(commitAuthor => StringComparer.OrdinalIgnoreCase.Equals(x: commitAuthor, y: author)))
-        {
-            return null;
-        }
-
-        return linkedItems.FirstOrDefault(issue =>
-            issue.Assignees.Any(assignee => StringComparer.OrdinalIgnoreCase.Equals(x: assignee, y: author))
-            && PassesLabelFilter(issue.Labels, activeLabelFilter)
-        );
+    private static bool IsSoleCommitAuthor(string? author, IReadOnlyList<string> commitAuthors)
+    {
+        return !string.IsNullOrEmpty(author)
+            && commitAuthors.Count != 0
+            && commitAuthors.All(commitAuthor => StringComparer.OrdinalIgnoreCase.Equals(x: commitAuthor, y: author));
     }
 }

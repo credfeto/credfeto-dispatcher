@@ -947,18 +947,14 @@ public sealed class RepoEventPoller : IRepoEventPoller
 
     private static bool IsBot(ApiUser? user)
     {
-        if (user is null)
-        {
-            return false;
-        }
+        return user is not null
+            && (StringComparer.OrdinalIgnoreCase.Equals(x: user.Type, y: BOT_USER_TYPE) || IsBotLogin(user.Login));
+    }
 
-        if (StringComparer.OrdinalIgnoreCase.Equals(x: user.Type, y: BOT_USER_TYPE))
-        {
-            return true;
-        }
-
-        return !string.IsNullOrEmpty(user.Login)
-            && user.Login.EndsWith(value: BOT_LOGIN_SUFFIX, comparisonType: StringComparison.OrdinalIgnoreCase);
+    private static bool IsBotLogin(string? login)
+    {
+        return !string.IsNullOrEmpty(login)
+            && login.EndsWith(value: BOT_LOGIN_SUFFIX, comparisonType: StringComparison.OrdinalIgnoreCase);
     }
 
     private bool IsIgnoredCommenter(ApiUser? user)

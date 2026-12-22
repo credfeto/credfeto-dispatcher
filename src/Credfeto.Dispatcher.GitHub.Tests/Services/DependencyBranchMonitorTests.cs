@@ -172,7 +172,8 @@ public sealed class DependencyBranchMonitorTests : TestBase
 
         Assert.DoesNotContain(
             expected: nameof(IDependencyBranchStore.GetDueForRecheckAsync),
-            collection: this.StoreCallNames()
+            collection: this.StoreCallNames(),
+            comparer: StringComparer.Ordinal
         );
         Assert.Empty(this._httpClientFactory.ReceivedCalls());
     }
@@ -228,7 +229,8 @@ public sealed class DependencyBranchMonitorTests : TestBase
 
         Assert.DoesNotContain(
             expected: nameof(IDependencyBranchStore.RecordPullRequestAsync),
-            collection: this.StoreCallNames()
+            collection: this.StoreCallNames(),
+            comparer: StringComparer.Ordinal
         );
         await this
             ._store.Received(1)
@@ -251,7 +253,8 @@ public sealed class DependencyBranchMonitorTests : TestBase
 
         Assert.DoesNotContain(
             expected: nameof(IDependencyBranchStore.RecordPullRequestAsync),
-            collection: this.StoreCallNames()
+            collection: this.StoreCallNames(),
+            comparer: StringComparer.Ordinal
         );
         await this
             ._store.Received(1)
@@ -278,7 +281,8 @@ public sealed class DependencyBranchMonitorTests : TestBase
         Assert.Single(handler.RequestUris);
         Assert.DoesNotContain(
             expected: nameof(IDependencyBranchStore.RecordCheckedAsync),
-            collection: this.StoreCallNames()
+            collection: this.StoreCallNames(),
+            comparer: StringComparer.Ordinal
         );
     }
 
@@ -302,11 +306,7 @@ public sealed class DependencyBranchMonitorTests : TestBase
             expected: 2,
             actual: this.StoreCallNames()
                 .Count(static n =>
-                    string.Equals(
-                        a: n,
-                        b: nameof(IDependencyBranchStore.RecordCheckedAsync),
-                        comparisonType: StringComparison.Ordinal
-                    )
+                    StringComparer.Ordinal.Equals(x: n, y: nameof(IDependencyBranchStore.RecordCheckedAsync))
                 )
         );
     }

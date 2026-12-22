@@ -159,7 +159,7 @@ public sealed partial class InMemoryDispatcherStore
         }
     }
 
-    internal IReadOnlyList<DependencyBranchRow> GetOrphanedDependencyBranches(
+    public IReadOnlyList<DependencyBranchRow> GetOrphanedDependencyBranches(
         string? owner,
         string? repo,
         in DateTimeOffset firstSeenBefore
@@ -205,11 +205,16 @@ public sealed partial class InMemoryDispatcherStore
     }
 
     // Snapshots written before dependency branches were tracked have none.
-    private void ImportDependencyBranchesNoLock(DependencyBranchRow[]? source)
+    private void ImportDependencyBranchesNoLock(IReadOnlyList<DependencyBranchRow>? source)
     {
         this._dependencyBranches.Clear();
 
-        foreach (DependencyBranchRow row in source ?? [])
+        if (source is null)
+        {
+            return;
+        }
+
+        foreach (DependencyBranchRow row in source)
         {
             this._dependencyBranches[(row.Repository, row.Branch)] = row;
         }

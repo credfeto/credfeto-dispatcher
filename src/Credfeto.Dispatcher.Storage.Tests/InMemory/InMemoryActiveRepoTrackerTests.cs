@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Credfeto.Dispatcher.GitHub.Interfaces;
@@ -35,6 +36,6 @@ public sealed class InMemoryActiveRepoTrackerTests : TestBase
 
         IReadOnlyList<string> repos = await this._tracker.GetActiveReposAsync(this.CancellationToken());
 
-        Assert.Equal(expected: ["owner/one", "owner/two"], actual: [.. repos]);
+        Assert.Equal(expected: ["owner/one", "owner/two"], actual: [.. repos], comparer: StringComparer.Ordinal);
     }
 }

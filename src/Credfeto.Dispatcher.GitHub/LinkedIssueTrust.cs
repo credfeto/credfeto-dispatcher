@@ -5,7 +5,7 @@ using Credfeto.Dispatcher.GitHub.DataTypes;
 
 namespace Credfeto.Dispatcher.GitHub;
 
-internal static class LinkedIssueTrust
+public static class LinkedIssueTrust
 {
     public static WorkPriority ElevatePriority(WorkPriority priority, LinkedItem? trustedLinkedIssue)
     {
@@ -49,19 +49,14 @@ internal static class LinkedIssueTrust
             return null;
         }
 
-        if (
-            !commitAuthors.All(commitAuthor =>
-                string.Equals(a: commitAuthor, b: author, comparisonType: StringComparison.OrdinalIgnoreCase)
-            )
-        )
+        if (!commitAuthors.All(commitAuthor => StringComparer.OrdinalIgnoreCase.Equals(x: commitAuthor, y: author)))
         {
             return null;
         }
 
         return linkedItems.FirstOrDefault(issue =>
-            issue.Assignees.Any(assignee =>
-                string.Equals(a: assignee, b: author, comparisonType: StringComparison.OrdinalIgnoreCase)
-            ) && PassesLabelFilter(issue.Labels, activeLabelFilter)
+            issue.Assignees.Any(assignee => StringComparer.OrdinalIgnoreCase.Equals(x: assignee, y: author))
+            && PassesLabelFilter(issue.Labels, activeLabelFilter)
         );
     }
 }

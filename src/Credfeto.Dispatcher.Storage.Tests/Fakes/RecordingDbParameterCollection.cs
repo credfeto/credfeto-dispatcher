@@ -72,9 +72,7 @@ internal sealed class RecordingDbParameterCollection : DbParameterCollection
 
     public override int IndexOf(string parameterName)
     {
-        return this._parameters.FindIndex(p =>
-            string.Equals(a: p.ParameterName, b: parameterName, comparisonType: StringComparison.Ordinal)
-        );
+        return this._parameters.FindIndex(p => StringComparer.Ordinal.Equals(x: p.ParameterName, y: parameterName));
     }
 
     public override void Insert(int index, object value)

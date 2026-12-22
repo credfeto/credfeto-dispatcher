@@ -13,8 +13,7 @@ public static partial class GitHubRepositoryNameValidator
     // GitHub reserves "." and ".." as repository names.
     private static bool IsDotOnly(string name)
     {
-        return string.Equals(a: name, b: ".", comparisonType: StringComparison.Ordinal)
-            || string.Equals(a: name, b: "..", comparisonType: StringComparison.Ordinal);
+        return StringComparer.Ordinal.Equals(x: name, y: ".") || StringComparer.Ordinal.Equals(x: name, y: "..");
     }
 
     [GeneratedRegex(

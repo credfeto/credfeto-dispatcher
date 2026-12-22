@@ -5,7 +5,7 @@ using Credfeto.Dispatcher.GitHub.DataTypes;
 namespace Credfeto.Dispatcher.GitHub.Services;
 
 // What a newly created branch's name says about the work it is for.
-internal static class BranchNameParser
+public static class BranchNameParser
 {
     private const int MAX_ISSUE_NUMBER_DIGITS = 7;
 

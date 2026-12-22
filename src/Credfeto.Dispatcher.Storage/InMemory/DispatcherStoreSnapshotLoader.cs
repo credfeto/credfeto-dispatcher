@@ -30,6 +30,6 @@ public sealed class DispatcherStoreSnapshotLoader : IDispatcherStoreSnapshotLoad
         }
 
         this._store.ImportSnapshot(data);
-        this._logger.SnapshotLoaded(pullRequestCount: data.PullRequests.Length, issueCount: data.Issues.Length);
+        this._logger.SnapshotLoaded(pullRequestCount: data.PullRequests.Count, issueCount: data.Issues.Count);
     }
 }

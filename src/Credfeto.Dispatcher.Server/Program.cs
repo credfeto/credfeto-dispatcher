@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Credfeto.Dispatcher.Server;
 
-internal static class Program
+public static class Program
 {
     private const int MIN_THREADS = 32;
 

@@ -53,7 +53,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
 
     // The re-reads the last cycle could not fit in its budget. Only the one poller service calls PollAsync, one cycle
     // at a time; nothing is persisted, and the scan that runs at start-up covers what a restart drops.
-    private EventRefreshQueue? _carriedOver;
+    private PendingEventRefreshes? _carriedOver;
 
     public RepoEventPoller(
         GitHubRepoHelper helper,
@@ -110,7 +110,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
         }
 
         IReadOnlyList<string> owners = [.. repos.Select(GetOwner).Distinct(StringComparer.OrdinalIgnoreCase)];
-        EventRefreshQueue refreshQueue = new(trackedRepos: repos, carriedOver: this._carriedOver);
+        PendingEventRefreshes refreshQueue = new(trackedRepos: repos, carriedOver: this._carriedOver);
 
         (int? suggestedPollIntervalSeconds, bool allFeedsRead) = await this.PollFeedsAsync(
             repos: repos,
@@ -124,7 +124,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
             cancellationToken: cancellationToken
         );
 
-        EventRefreshQueue deferred = await this.RefreshQueuedItemsAsync(
+        PendingEventRefreshes deferred = await this.RefreshQueuedItemsAsync(
             refreshQueue: refreshQueue,
             repos: repos,
             cancellationToken: cancellationToken
@@ -149,7 +149,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
     private async ValueTask<(int? PollIntervalSeconds, bool AllFeedsRead)> PollFeedsAsync(
         IReadOnlyList<string> repos,
         IReadOnlyList<string> owners,
-        EventRefreshQueue refreshQueue,
+        PendingEventRefreshes refreshQueue,
         CancellationToken cancellationToken
     )
     {
@@ -177,7 +177,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
     // nothing waits for the hourly scan; the store then counts as current only up to the oldest event still waiting.
     // With the budget at 0 or less the event re-reads are off: nothing is carried, deferred PRs go to the CI refresh,
     // issues wait for the next scan, and a cycle that deferred anything does not count as a sync.
-    private DateTimeOffset? CarryOver(EventRefreshQueue deferred, in DateTimeOffset cycleStart)
+    private DateTimeOffset? CarryOver(PendingEventRefreshes deferred, in DateTimeOffset cycleStart)
     {
         if (this._options.Filter.MaxEventRefreshesPerPoll <= 0)
         {
@@ -198,14 +198,14 @@ public sealed class RepoEventPoller : IRepoEventPoller
 
     // Items carried over from the last cycle first, then this cycle's own; within each, branch lookups (they add PRs
     // to the queue), then PR re-reads, then issue re-reads, all within one call budget. Returns what did not fit.
-    private async ValueTask<EventRefreshQueue> RefreshQueuedItemsAsync(
-        EventRefreshQueue refreshQueue,
+    private async ValueTask<PendingEventRefreshes> RefreshQueuedItemsAsync(
+        PendingEventRefreshes refreshQueue,
         IReadOnlyList<string> repos,
         CancellationToken cancellationToken
     )
     {
         EventRefreshBudget budget = new(this._options.Filter.MaxEventRefreshesPerPoll);
-        EventRefreshQueue deferred = new(repos);
+        PendingEventRefreshes deferred = new(repos);
 
         await this.RefreshRoundAsync(
             refreshQueue: refreshQueue,
@@ -239,10 +239,10 @@ public sealed class RepoEventPoller : IRepoEventPoller
     }
 
     private async ValueTask RefreshRoundAsync(
-        EventRefreshQueue refreshQueue,
+        PendingEventRefreshes refreshQueue,
         bool carriedOver,
         EventRefreshBudget budget,
-        EventRefreshQueue deferred,
+        PendingEventRefreshes deferred,
         CancellationToken cancellationToken
     )
     {
@@ -276,10 +276,10 @@ public sealed class RepoEventPoller : IRepoEventPoller
     }
 
     private async ValueTask RefreshBranchesAsync(
-        EventRefreshQueue refreshQueue,
+        PendingEventRefreshes refreshQueue,
         bool carriedOver,
         EventRefreshBudget budget,
-        EventRefreshQueue deferred,
+        PendingEventRefreshes deferred,
         CancellationToken cancellationToken
     )
     {
@@ -311,10 +311,10 @@ public sealed class RepoEventPoller : IRepoEventPoller
     }
 
     private async ValueTask RefreshPullRequestsAsync(
-        EventRefreshQueue refreshQueue,
+        PendingEventRefreshes refreshQueue,
         bool carriedOver,
         EventRefreshBudget budget,
-        EventRefreshQueue deferred,
+        PendingEventRefreshes deferred,
         CancellationToken cancellationToken
     )
     {
@@ -345,10 +345,10 @@ public sealed class RepoEventPoller : IRepoEventPoller
     }
 
     private async ValueTask RefreshIssuesAsync(
-        EventRefreshQueue refreshQueue,
+        PendingEventRefreshes refreshQueue,
         bool carriedOver,
         EventRefreshBudget budget,
-        EventRefreshQueue deferred,
+        PendingEventRefreshes deferred,
         CancellationToken cancellationToken
     )
     {
@@ -390,11 +390,11 @@ public sealed class RepoEventPoller : IRepoEventPoller
         string repo,
         string branch,
         DateTimeOffset pendingSince,
-        EventRefreshQueue refreshQueue,
+        PendingEventRefreshes refreshQueue,
         CancellationToken cancellationToken
     )
     {
-        (ApiPullRequest[]? items, _, _) = await this._helper.GetPagedAsync(
+        (IReadOnlyList<ApiPullRequest>? items, _, _) = await this._helper.GetPagedAsync(
             url: BuildOpenPullRequestsForBranchUrl(repo: repo, branch: branch),
             jsonTypeInfo: NotificationSerializerContext.Default.ApiPullRequestArray,
             cancellationToken: cancellationToken
@@ -436,7 +436,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
 
     private async Task<(int? PollIntervalSeconds, bool Read)> PollFeedAsync(
         RepoEventFeed feed,
-        EventRefreshQueue refreshQueue,
+        PendingEventRefreshes refreshQueue,
         CancellationToken cancellationToken
     )
     {
@@ -464,12 +464,12 @@ public sealed class RepoEventPoller : IRepoEventPoller
             return (result.PollIntervalSeconds, false);
         }
 
-        if (result.Items.Length != 0)
+        if (result.Items.Count != 0)
         {
             await this.ProcessFeedItemsAsync(
                 feed: feed,
                 firstPageItems: result.Items,
-                nextUrl: result.NextUrl,
+                nextUrl: result.NextUrl?.OriginalString,
                 refreshQueue: refreshQueue,
                 cancellationToken: cancellationToken
             );
@@ -488,9 +488,9 @@ public sealed class RepoEventPoller : IRepoEventPoller
 
     private async Task ProcessFeedItemsAsync(
         RepoEventFeed feed,
-        ApiEvent[] firstPageItems,
+        IReadOnlyList<ApiEvent> firstPageItems,
         string? nextUrl,
-        EventRefreshQueue refreshQueue,
+        PendingEventRefreshes refreshQueue,
         CancellationToken cancellationToken
     )
     {
@@ -557,13 +557,13 @@ public sealed class RepoEventPoller : IRepoEventPoller
     // The feed is newest-first. A burst of more than one page of events between polls would otherwise be truncated,
     // so keep reading while every event on the page is newer than lastId. With no lastId yet there is no gap to fill.
     private async ValueTask<(IReadOnlyList<(long Id, ApiEvent Event)> Events, int PageCount)> FetchEventsAsync(
-        ApiEvent[] firstPageItems,
+        IReadOnlyList<ApiEvent> firstPageItems,
         string? nextUrl,
         long lastId,
         CancellationToken cancellationToken
     )
     {
-        List<(long Id, ApiEvent Event)> events = [with(firstPageItems.Length)];
+        List<(long Id, ApiEvent Event)> events = [with(firstPageItems.Count)];
         bool followNext = AddParsedEvents(page: firstPageItems, lastId: lastId, events: events) && lastId > 0;
         string? url = nextUrl;
         int pageCount = 1;
@@ -584,15 +584,19 @@ public sealed class RepoEventPoller : IRepoEventPoller
 
             ++pageCount;
             followNext = AddParsedEvents(page: page.Items, lastId: lastId, events: events);
-            url = page.NextUrl;
+            url = page.NextUrl?.OriginalString;
         }
 
         return (events, pageCount);
     }
 
-    private static bool AddParsedEvents(ApiEvent[] page, long lastId, List<(long Id, ApiEvent Event)> events)
+    private static bool AddParsedEvents(
+        IReadOnlyList<ApiEvent> page,
+        long lastId,
+        List<(long Id, ApiEvent Event)> events
+    )
     {
-        bool allNewerThanLastId = page.Length != 0;
+        bool allNewerThanLastId = page.Count != 0;
 
         foreach (ApiEvent ev in page)
         {
@@ -698,7 +702,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
     private async ValueTask<(int NewCount, int UpsertedCount, int SkippedSeenCount)> ProcessNewEventsAsync(
         IReadOnlyList<(long Id, ApiEvent Event)> events,
         IReadOnlySet<long> seenIds,
-        EventRefreshQueue refreshQueue,
+        PendingEventRefreshes refreshQueue,
         CancellationToken cancellationToken
     )
     {
@@ -750,7 +754,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
     // and issue events whose payload is missing a field the upsert needs.
     private async ValueTask<bool> ProcessEventAsync(
         ApiEvent ev,
-        EventRefreshQueue refreshQueue,
+        PendingEventRefreshes refreshQueue,
         CancellationToken cancellationToken
     )
     {
@@ -780,7 +784,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
         return false;
     }
 
-    internal bool QueueRefresh(ApiEvent ev, EventRefreshQueue refreshQueue)
+    internal bool QueueRefresh(ApiEvent ev, PendingEventRefreshes refreshQueue)
     {
         string repo = ev.Repo.Name;
 
@@ -811,7 +815,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
     // looks up its open PR, so the PR lands as soon as it exists. Any other new branch whose name carries an issue
     // number re-reads that issue, which only refreshes its stored row: it does not mark the issue started. Tags and
     // branches without a number are ignored.
-    private static bool QueueBranchCreatedRefresh(ApiEvent ev, string repo, EventRefreshQueue refreshQueue)
+    private static bool QueueBranchCreatedRefresh(ApiEvent ev, string repo, PendingEventRefreshes refreshQueue)
     {
         if (!TryGetBranchName(ev: ev, branch: out string branch))
         {
@@ -830,7 +834,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
     }
 
     // A deleted dependency branch stops being tracked; nothing is re-read for a deleted branch.
-    private static bool RecordBranchDeleted(ApiEvent ev, string repo, EventRefreshQueue refreshQueue)
+    private static bool RecordBranchDeleted(ApiEvent ev, string repo, PendingEventRefreshes refreshQueue)
     {
         if (TryGetBranchName(ev: ev, branch: out string branch))
         {
@@ -844,7 +848,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
     private static bool TryGetBranchName(ApiEvent ev, out string branch)
     {
         if (
-            !string.Equals(a: ev.Payload.RefType, b: BRANCH_REF_TYPE, comparisonType: StringComparison.Ordinal)
+            !StringComparer.Ordinal.Equals(x: ev.Payload.RefType, y: BRANCH_REF_TYPE)
             || string.IsNullOrEmpty(ev.Payload.Ref)
         )
         {
@@ -861,7 +865,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
     }
 
     // An issue event whose payload is incomplete re-reads the issue by number rather than being dropped.
-    private static bool QueueIssueEventRefresh(ApiEvent ev, string repo, EventRefreshQueue refreshQueue)
+    private static bool QueueIssueEventRefresh(ApiEvent ev, string repo, PendingEventRefreshes refreshQueue)
     {
         if (ev.Payload.Issue is not { } issue)
         {
@@ -892,7 +896,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
         return ParseTrailingNumber(payload.PullRequest?.Url);
     }
 
-    internal static int ParseTrailingNumber(string? url)
+    public static int ParseTrailingNumber(string? url)
     {
         if (string.IsNullOrEmpty(url))
         {
@@ -915,7 +919,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
     // A comment on a PR re-reads the PR. A comment on a plain issue re-reads the issue so its stored state is current,
     // unless a bot or a login in Filter:IgnoredCommenters wrote it: re-reading for those would spend the shared API
     // budget on automated traffic.
-    private bool QueueCommentRefresh(ApiEvent ev, string repo, EventRefreshQueue refreshQueue)
+    private bool QueueCommentRefresh(ApiEvent ev, string repo, PendingEventRefreshes refreshQueue)
     {
         if (ev.Payload.Issue is not { } issue)
         {
@@ -948,7 +952,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
             return false;
         }
 
-        if (string.Equals(a: user.Type, b: BOT_USER_TYPE, comparisonType: StringComparison.OrdinalIgnoreCase))
+        if (StringComparer.OrdinalIgnoreCase.Equals(x: user.Type, y: BOT_USER_TYPE))
         {
             return true;
         }
@@ -961,7 +965,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
     {
         return user is { Login: { } login }
             && this._options.Filter.IgnoredCommenters.Any(ignored =>
-                string.Equals(a: ignored, b: login, comparisonType: StringComparison.OrdinalIgnoreCase)
+                StringComparer.OrdinalIgnoreCase.Equals(x: ignored, y: login)
             );
     }
 
@@ -1052,9 +1056,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
 
     private static string MapIssueStatus(ApiIssue issue)
     {
-        return string.Equals(a: issue.State, b: "closed", comparisonType: StringComparison.OrdinalIgnoreCase)
-            ? "Closed"
-            : "Open";
+        return StringComparer.OrdinalIgnoreCase.Equals(x: issue.State, y: "closed") ? "Closed" : "Open";
     }
 
     [SuppressMessage(
@@ -1088,11 +1090,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
         {
             string owner = GetOwner(fullName);
 
-            if (
-                !this._options.Filter.AllowedOwners.Any(o =>
-                    string.Equals(a: o, b: owner, comparisonType: StringComparison.OrdinalIgnoreCase)
-                )
-            )
+            if (!this._options.Filter.AllowedOwners.Any(o => StringComparer.OrdinalIgnoreCase.Equals(x: o, y: owner)))
             {
                 return false;
             }
@@ -1100,11 +1098,7 @@ public sealed class RepoEventPoller : IRepoEventPoller
 
         if (this._options.Filter.ExcludedRepos.Count > 0)
         {
-            if (
-                this._options.Filter.ExcludedRepos.Any(r =>
-                    string.Equals(a: r, b: fullName, comparisonType: StringComparison.OrdinalIgnoreCase)
-                )
-            )
+            if (this._options.Filter.ExcludedRepos.Any(r => StringComparer.OrdinalIgnoreCase.Equals(x: r, y: fullName)))
             {
                 return false;
             }

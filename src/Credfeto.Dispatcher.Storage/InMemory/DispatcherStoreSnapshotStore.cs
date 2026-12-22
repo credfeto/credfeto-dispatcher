@@ -43,7 +43,7 @@ public sealed class DispatcherStoreSnapshotStore
     // a genuine write from a failed one and knows not to treat this version as durably saved -
     // otherwise a persistent write failure (unmounted volume, read-only mount, full disk) would
     // be recorded as success on the first attempt and never retried.
-    internal async ValueTask<bool> SaveAsync(DispatcherStoreSnapshotData data, CancellationToken cancellationToken)
+    public async ValueTask<bool> SaveAsync(DispatcherStoreSnapshotData data, CancellationToken cancellationToken)
     {
         string? tempPath = null;
 
@@ -91,7 +91,7 @@ public sealed class DispatcherStoreSnapshotStore
         "MA0045:Do not use blocking calls in a sync method (need to make calling method async)",
         Justification = "Deliberately synchronous - must complete before the host starts accepting requests, see the ordering note in ServerStartup.CreateApp"
     )]
-    internal bool TryLoad([NotNullWhen(true)] out DispatcherStoreSnapshotData? data)
+    public bool TryLoad([NotNullWhen(true)] out DispatcherStoreSnapshotData? data)
     {
         data = null;
 

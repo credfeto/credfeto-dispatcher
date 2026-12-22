@@ -46,7 +46,7 @@ public sealed class GitHubRepoHelper
 
         while (url is not null)
         {
-            (ApiUserRepo[]? items, string? nextUrl, _) = await this.GetPagedAsync(
+            (IReadOnlyList<ApiUserRepo>? items, string? nextUrl, _) = await this.GetPagedAsync(
                 url: url,
                 jsonTypeInfo: NotificationSerializerContext.Default.ApiUserRepoArray,
                 cancellationToken: cancellationToken
@@ -80,7 +80,7 @@ public sealed class GitHubRepoHelper
         return (true, active, inactive, identities);
     }
 
-    internal async ValueTask<(T[]? items, string? nextUrl, HttpStatusCode? failureStatus)> GetPagedAsync<T>(
+    public async ValueTask<(IReadOnlyList<T>? items, string? nextUrl, HttpStatusCode? failureStatus)> GetPagedAsync<T>(
         string url,
         JsonTypeInfo<T[]> jsonTypeInfo,
         CancellationToken cancellationToken
@@ -94,10 +94,10 @@ public sealed class GitHubRepoHelper
             cancellationToken: cancellationToken
         );
 
-        return (result.Items, result.NextUrl, result.FailureStatus);
+        return (result.Items, result.NextUrl?.OriginalString, result.FailureStatus);
     }
 
-    internal async ValueTask<PagedETagResult<T>> GetPagedWithETagAsync<T>(
+    public async ValueTask<PagedETagResult<T>> GetPagedWithETagAsync<T>(
         string url,
         JsonTypeInfo<T[]> jsonTypeInfo,
         string? eTag,
@@ -114,7 +114,7 @@ public sealed class GitHubRepoHelper
 
         return new(
             Items: result.Item,
-            NextUrl: nextUrl,
+            NextUrl: nextUrl is null ? null : new Uri(uriString: nextUrl, uriKind: UriKind.RelativeOrAbsolute),
             FailureStatus: result.FailureStatus,
             ETag: result.ETag,
             NotModified: result.NotModified,
@@ -124,7 +124,7 @@ public sealed class GitHubRepoHelper
 
     // A conditional GET of a single JSON object: a 304 for an unchanged resource does not count against the
     // primary rate limit.
-    internal async ValueTask<ETagResult<T>> GetWithETagAsync<T>(
+    public async ValueTask<ETagResult<T>> GetWithETagAsync<T>(
         string url,
         JsonTypeInfo<T> jsonTypeInfo,
         string? eTag,
@@ -225,7 +225,7 @@ public sealed class GitHubRepoHelper
                     continue;
                 }
 
-                if (sections[1].Trim().Equals(value: "rel=\"next\"", comparisonType: StringComparison.Ordinal))
+                if (StringComparer.Ordinal.Equals(x: sections[1].Trim(), y: "rel=\"next\""))
                 {
                     return ToRelativeUrl(sections[0].Trim().Trim('<', '>'));
                 }

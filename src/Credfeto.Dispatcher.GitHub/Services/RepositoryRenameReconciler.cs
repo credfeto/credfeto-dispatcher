@@ -94,7 +94,7 @@ public sealed class RepositoryRenameReconciler : IRepositoryRenameReconciler
             if (
                 repository.RepositoryId is not { } repositoryId
                 || !currentNames.TryGetValue(key: repositoryId, value: out string? currentName)
-                || string.Equals(a: repository.Repository, b: currentName, comparisonType: StringComparison.Ordinal)
+                || StringComparer.Ordinal.Equals(x: repository.Repository, y: currentName)
             )
             {
                 continue;
@@ -174,7 +174,7 @@ public sealed class RepositoryRenameReconciler : IRepositoryRenameReconciler
             return null;
         }
 
-        if (string.Equals(a: repository, b: current.FullName, comparisonType: StringComparison.Ordinal))
+        if (StringComparer.Ordinal.Equals(x: repository, y: current.FullName))
         {
             await this._store.RecordRepositoryIdsAsync(
                 repositories: [new(Repository: repository, RepositoryId: current.Id)],

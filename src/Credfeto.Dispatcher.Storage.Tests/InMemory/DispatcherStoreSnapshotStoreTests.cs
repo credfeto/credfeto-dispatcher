@@ -107,7 +107,7 @@ public sealed class DispatcherStoreSnapshotStoreTests : LoggingFolderCleanupTest
         await this._store.SaveAsync(data: SampleData(), cancellationToken: this.CancellationToken());
 
         DispatcherStoreSnapshotData updated = new(
-            Repos: [],
+            Repos: [with(StringComparer.Ordinal)],
             PullRequests: [],
             Issues: [],
             PollingStates: new Dictionary<string, string>(StringComparer.Ordinal)

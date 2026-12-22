@@ -90,7 +90,8 @@ public sealed class WorkItemRepositoryTests : TestBase
 
         Assert.Equal(
             expected: ["zz/repo", "aa/repo", "mm/repo"],
-            actual: [.. response.Priorities.Select(static p => p.Repository)]
+            actual: [.. response.Priorities.Select(static p => p.Repository)],
+            comparer: StringComparer.Ordinal
         );
     }
 

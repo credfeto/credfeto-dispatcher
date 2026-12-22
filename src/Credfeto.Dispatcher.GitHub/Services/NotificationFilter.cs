@@ -51,7 +51,7 @@ public sealed class NotificationFilter : INotificationFilter
         string repoOwner = GetOwner(notification.Repository.FullName);
 
         bool passes = this._options.Filter.AllowedOwners.Any(owner =>
-            string.Equals(a: repoOwner, b: owner, comparisonType: StringComparison.OrdinalIgnoreCase)
+            StringComparer.OrdinalIgnoreCase.Equals(x: repoOwner, y: owner)
         );
 
         if (!passes)
@@ -70,11 +70,7 @@ public sealed class NotificationFilter : INotificationFilter
         }
 
         bool passes = !this._options.Filter.ExcludedRepos.Any(excluded =>
-            string.Equals(
-                a: notification.Repository.FullName,
-                b: excluded,
-                comparisonType: StringComparison.OrdinalIgnoreCase
-            )
+            StringComparer.OrdinalIgnoreCase.Equals(x: notification.Repository.FullName, y: excluded)
         );
 
         if (!passes)

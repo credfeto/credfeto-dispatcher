@@ -445,7 +445,11 @@ public sealed class NotificationPollerTests : TestBase
 
         NotificationPollResult result = await this._poller.PollAsync(this.CancellationToken());
 
-        Assert.Equal(expected: ["1", "2"], actual: result.Notifications.Select(n => n.Id));
+        Assert.Equal(
+            expected: ["1", "2"],
+            actual: result.Notifications.Select(n => n.Id),
+            comparer: StringComparer.Ordinal
+        );
     }
 
     [Fact]

@@ -69,7 +69,7 @@ public sealed class SnapshotWriterService : BackgroundService
 
     // Internal (not private) so tests can exercise the dirty-check/save-skip logic for a single
     // tick directly, without driving BackgroundService's own ExecuteAsync timer loop.
-    internal async ValueTask WriteIfChangedAsync(CancellationToken cancellationToken)
+    public async ValueTask WriteIfChangedAsync(CancellationToken cancellationToken)
     {
         int currentVersion = this._store.Version;
 

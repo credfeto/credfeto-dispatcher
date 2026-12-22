@@ -8,7 +8,7 @@ using Credfeto.Dispatcher.GitHub.DataTypes;
 
 namespace Credfeto.Dispatcher.Storage;
 
-internal static class NotificationDetailMapping
+public static class NotificationDetailMapping
 {
     private static readonly ImmutableHashSet<string> FailedConclusions = ImmutableHashSet.Create(
         StringComparer.OrdinalIgnoreCase,
@@ -39,12 +39,12 @@ internal static class NotificationDetailMapping
 
     public static string? ComputeReviewDecision(IReadOnlyList<PullRequestReview> reviews)
     {
-        if (reviews.Any(r => string.Equals(r.State, "CHANGES_REQUESTED", StringComparison.OrdinalIgnoreCase)))
+        if (reviews.Any(r => StringComparer.OrdinalIgnoreCase.Equals(r.State, "CHANGES_REQUESTED")))
         {
             return "ChangesRequested";
         }
 
-        if (reviews.Any(r => string.Equals(r.State, "APPROVED", StringComparison.OrdinalIgnoreCase)))
+        if (reviews.Any(r => StringComparer.OrdinalIgnoreCase.Equals(r.State, "APPROVED")))
         {
             return "Approved";
         }

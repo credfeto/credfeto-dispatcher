@@ -13,7 +13,7 @@ namespace Credfeto.Dispatcher.GitHub.Services;
 // api.github.com/repositories/{id}/... Following it automatically would leave the proxy configured as the
 // client's BaseAddress (and .NET drops the Authorization header on the way), so the "GitHub" client has
 // auto-redirect disabled and the one redirect is followed here, re-resolved against the BaseAddress.
-internal static class GitHubRedirects
+public static class GitHubRedirects
 {
     public static async ValueTask<HttpResponseMessage> GetFollowingRedirectAsync(
         this HttpClient httpClient,
@@ -53,7 +53,7 @@ internal static class GitHubRedirects
         );
     }
 
-    internal static bool TryGetRedirectPath(HttpResponseMessage response, [NotNullWhen(true)] out string? relativeUrl)
+    public static bool TryGetRedirectPath(HttpResponseMessage response, [NotNullWhen(true)] out string? relativeUrl)
     {
         if (!IsRedirect(response.StatusCode) || response.Headers.Location is not { } location)
         {

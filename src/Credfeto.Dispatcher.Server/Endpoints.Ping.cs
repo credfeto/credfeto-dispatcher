@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace Credfeto.Dispatcher.Server;
 
-internal static partial class Endpoints
+public static partial class Endpoints
 {
     private static readonly PongDto PongModel = new("Pong!");
 

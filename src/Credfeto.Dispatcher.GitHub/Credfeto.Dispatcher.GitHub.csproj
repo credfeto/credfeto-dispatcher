@@ -77,13 +77,13 @@
     />
     <PackageReference
       Include="FunFair.CodeAnalysis"
-      Version="7.1.41.1934"
+      Version="7.2.33.2891"
       PrivateAssets="All"
       ExcludeAssets="runtime"
     />
     <PackageReference
       Include="Meziantou.Analyzer"
-      Version="3.0.58"
+      Version="3.0.359"
       PrivateAssets="All"
       ExcludeAssets="runtime"
     />

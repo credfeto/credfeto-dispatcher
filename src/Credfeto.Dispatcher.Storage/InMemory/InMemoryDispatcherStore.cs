@@ -36,7 +36,7 @@ public sealed partial class InMemoryDispatcherStore
         this._timeProvider = timeProvider;
     }
 
-    internal int Version
+    public int Version
     {
         get
         {
@@ -224,7 +224,7 @@ public sealed partial class InMemoryDispatcherStore
 
         ReplaceAssignees(target: assigneeTarget, key: key, assignees: assignees);
 
-        return (this._timeProvider.GetUtcNow(), string.Equals(status, CLOSED_STATUS, StringComparison.Ordinal));
+        return (this._timeProvider.GetUtcNow(), StringComparer.Ordinal.Equals(status, CLOSED_STATUS));
     }
 
     public void LinkIssueToPullRequest(string repository, int id, int linkedPrNumber)
@@ -235,7 +235,7 @@ public sealed partial class InMemoryDispatcherStore
 
             if (
                 this._issues.TryGetValue(key, out IssueRow? existing)
-                && string.Equals(existing.Status, OPEN_STATUS, StringComparison.Ordinal)
+                && StringComparer.Ordinal.Equals(existing.Status, OPEN_STATUS)
             )
             {
                 this._version++;
@@ -249,9 +249,7 @@ public sealed partial class InMemoryDispatcherStore
         }
     }
 
-    internal (IReadOnlyList<PullRequestRow> PullRequests, IReadOnlyList<IssueRow> Issues) GetActiveWorkItems(
-        string? user
-    )
+    public (IReadOnlyList<PullRequestRow> PullRequests, IReadOnlyList<IssueRow> Issues) GetActiveWorkItems(string? user)
     {
         lock (this._gate)
         {
@@ -275,7 +273,7 @@ public sealed partial class InMemoryDispatcherStore
             IReadOnlyList<IssueRow> activeIssues =
             [
                 .. this._issues.Values.Where(issue =>
-                    string.Equals(issue.Status, OPEN_STATUS, StringComparison.Ordinal)
+                    StringComparer.Ordinal.Equals(issue.Status, OPEN_STATUS)
                     && !issue.IsOnHold
                     && !this.IsRepoExplicitlyInactiveNoLock(issue.Repository)
                     && !this.IsLinkedPullRequestActiveNoLock(issue.Repository, issue.LinkedPrNumber)
@@ -291,7 +289,7 @@ public sealed partial class InMemoryDispatcherStore
         }
     }
 
-    internal (IReadOnlyList<PullRequestStateRow> PullRequests, IReadOnlyList<IssueStateRow> Issues) GetAllWorkItems(
+    public (IReadOnlyList<PullRequestStateRow> PullRequests, IReadOnlyList<IssueStateRow> Issues) GetAllWorkItems(
         string? owner,
         string? repo,
         string? user
@@ -353,7 +351,7 @@ public sealed partial class InMemoryDispatcherStore
 
     private static bool MatchesFilter(string value, string? filter)
     {
-        return filter is null || string.Equals(a: value, b: filter, comparisonType: StringComparison.OrdinalIgnoreCase);
+        return filter is null || StringComparer.OrdinalIgnoreCase.Equals(x: value, y: filter);
     }
 
     private static string? JoinAssignees(
@@ -417,7 +415,7 @@ public sealed partial class InMemoryDispatcherStore
 
             foreach (
                 (string Repository, int Id) key in this
-                    ._pullRequests.Keys.Where(k => string.Equals(k.Repository, repository, StringComparison.Ordinal))
+                    ._pullRequests.Keys.Where(k => StringComparer.Ordinal.Equals(k.Repository, repository))
                     .ToArray()
             )
             {
@@ -448,14 +446,14 @@ public sealed partial class InMemoryDispatcherStore
 
             foreach (
                 (string Repository, int Id) key in this
-                    ._issues.Keys.Where(k => string.Equals(k.Repository, repository, StringComparison.Ordinal))
+                    ._issues.Keys.Where(k => StringComparer.Ordinal.Equals(k.Repository, repository))
                     .ToArray()
             )
             {
                 IssueRow row = this._issues[key];
 
                 if (
-                    !string.Equals(row.Status, OPEN_STATUS, StringComparison.Ordinal)
+                    !StringComparer.Ordinal.Equals(row.Status, OPEN_STATUS)
                     || activeIds is not null && activeIds.Contains(row.Id)
                 )
                 {
@@ -507,7 +505,7 @@ public sealed partial class InMemoryDispatcherStore
     // Copies all store state to a snapshot under _gate, so a concurrent mutation during
     // the caller's later async serialisation can't race the unsynchronised source dictionaries.
     // Called periodically by SnapshotWriterService.
-    internal DispatcherStoreSnapshotData ExportSnapshot()
+    public DispatcherStoreSnapshotData ExportSnapshot()
     {
         lock (this._gate)
         {
@@ -528,7 +526,7 @@ public sealed partial class InMemoryDispatcherStore
     // Replaces all store state from a previously exported snapshot. Only ever
     // safe to call once, at startup, before any other caller can observe or mutate the store -
     // see DispatcherStoreSnapshotLoader and the synchronous load ordering in ServerStartup.
-    internal void ImportSnapshot(DispatcherStoreSnapshotData snapshot)
+    public void ImportSnapshot(DispatcherStoreSnapshotData snapshot)
     {
         lock (this._gate)
         {
@@ -560,14 +558,19 @@ public sealed partial class InMemoryDispatcherStore
     // loads as "nothing assigned" rather than being rejected.
     private static void ImportAssignees(
         Dictionary<(string Repository, int Id), string[]> target,
-        AssigneeSnapshotRow[]? source
+        IReadOnlyList<AssigneeSnapshotRow>? source
     )
     {
         target.Clear();
 
-        foreach (AssigneeSnapshotRow row in (source ?? []).Where(static row => row.Logins is { Length: > 0 }))
+        if (source is null)
         {
-            target[(row.Repository, row.Id)] = row.Logins;
+            return;
+        }
+
+        foreach (AssigneeSnapshotRow row in source.Where(static row => row.Logins is { Count: > 0 }))
+        {
+            target[(row.Repository, row.Id)] = [.. row.Logins];
         }
     }
 
@@ -620,13 +623,13 @@ public sealed partial class InMemoryDispatcherStore
 
     private static void ReplaceAll<TKey, TValue>(
         Dictionary<TKey, TValue> target,
-        TValue[] source,
+        IReadOnlyList<TValue> source,
         Func<TValue, TKey> keySelector
     )
         where TKey : notnull
     {
         target.Clear();
-        target.EnsureCapacity(source.Length);
+        target.EnsureCapacity(source.Count);
 
         foreach (TValue value in source)
         {
@@ -654,7 +657,7 @@ public sealed partial class InMemoryDispatcherStore
     private bool HasActivePullRequestNoLock(string repository, string? user)
     {
         return this._pullRequests.Values.Any(pr =>
-            string.Equals(pr.Repository, repository, StringComparison.Ordinal)
+            StringComparer.Ordinal.Equals(pr.Repository, repository)
             && IsOpenOrDraft(pr.Status)
             && !pr.IsOnHold
             && (
@@ -672,7 +675,7 @@ public sealed partial class InMemoryDispatcherStore
 
     private static bool IsOpenOrDraft(string status)
     {
-        return string.Equals(status, OPEN_STATUS, StringComparison.Ordinal)
-            || string.Equals(status, DRAFT_STATUS, StringComparison.Ordinal);
+        return StringComparer.Ordinal.Equals(status, OPEN_STATUS)
+            || StringComparer.Ordinal.Equals(status, DRAFT_STATUS);
     }
 }

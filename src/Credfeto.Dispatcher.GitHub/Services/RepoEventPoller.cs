@@ -394,8 +394,10 @@ public sealed class RepoEventPoller : IRepoEventPoller
         CancellationToken cancellationToken
     )
     {
+        string url = BuildOpenPullRequestsForBranchUrl(repo: repo, branch: branch);
+
         (IReadOnlyList<ApiPullRequest>? items, _, _) = await this._helper.GetPagedAsync(
-            url: BuildOpenPullRequestsForBranchUrl(repo: repo, branch: branch),
+            url: url,
             jsonTypeInfo: NotificationSerializerContext.Default.ApiPullRequestArray,
             cancellationToken: cancellationToken
         );

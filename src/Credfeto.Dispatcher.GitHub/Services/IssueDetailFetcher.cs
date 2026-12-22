@@ -50,8 +50,10 @@ public sealed class IssueDetailFetcher : IIssueDetailFetcher
             return null;
         }
 
+        string url = BuildIssueRelativeUrl(repoFullName: notification.Repository.FullName, issueNumber: issueNumber);
+
         ApiIssue? issue = await this.GetAsync<ApiIssue>(
-            url: BuildIssueRelativeUrl(repoFullName: notification.Repository.FullName, issueNumber: issueNumber),
+            url: url,
             jsonTypeInfo: NotificationSerializerContext.Default.ApiIssue,
             cancellationToken: cancellationToken
         );

@@ -144,8 +144,10 @@ public sealed class DependencyBranchMonitor : IDependencyBranchMonitor
         CancellationToken cancellationToken
     )
     {
+        string url = BuildPullRequestsForBranchUrl(repo: branch.Repository, branch: branch.Branch);
+
         PagedETagResult<ApiPullRequest> result = await this._helper.GetPagedWithETagAsync(
-            url: BuildPullRequestsForBranchUrl(repo: branch.Repository, branch: branch.Branch),
+            url: url,
             jsonTypeInfo: NotificationSerializerContext.Default.ApiPullRequestArray,
             eTag: branch.ETag,
             cancellationToken: cancellationToken

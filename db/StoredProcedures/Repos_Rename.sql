@@ -9,10 +9,17 @@ BEGIN
   DECLARE @PollingStateKeys TABLE ([OldKey] NVARCHAR(256) NOT NULL, [NewKey] NVARCHAR(256) NOT NULL);
   -- The event poller's keys for a repository; a GitHub owner/name is at most 140 characters, so they fit the key column.
   INSERT INTO @PollingStateKeys ([OldKey], [NewKey])
-  VALUES
-  (CAST(N'events.repo.etag:' + @oldName AS NVARCHAR(256)), CAST(N'events.repo.etag:' + @newName AS NVARCHAR(256))),
-  (CAST(N'events.repo.lastid:' + @oldName AS NVARCHAR(256)), CAST(N'events.repo.lastid:' + @newName AS NVARCHAR(256))),
-  (CAST(N'events.repo.seen:' + @oldName AS NVARCHAR(256)), CAST(N'events.repo.seen:' + @newName AS NVARCHAR(256)));
+  SELECT
+    CAST(N'events.repo.etag:' + @oldName AS NVARCHAR(256)) AS [OldKey],
+    CAST(N'events.repo.etag:' + @newName AS NVARCHAR(256)) AS [NewKey];
+  INSERT INTO @PollingStateKeys ([OldKey], [NewKey])
+  SELECT
+    CAST(N'events.repo.lastid:' + @oldName AS NVARCHAR(256)) AS [OldKey],
+    CAST(N'events.repo.lastid:' + @newName AS NVARCHAR(256)) AS [NewKey];
+  INSERT INTO @PollingStateKeys ([OldKey], [NewKey])
+  SELECT
+    CAST(N'events.repo.seen:' + @oldName AS NVARCHAR(256)) AS [OldKey],
+    CAST(N'events.repo.seen:' + @newName AS NVARCHAR(256)) AS [NewKey];
   BEGIN TRANSACTION;
   -- The collation is case-insensitive, so a rename that only changes case finds the same rows under both names:
   -- the merge below would delete them, so it only runs for a genuinely different name and the rows are just renamed.

@@ -4,7 +4,7 @@ using Credfeto.Dispatcher.GitHub.DataTypes;
 
 namespace Credfeto.Dispatcher.GitHub.Services;
 
-internal static class RepositoryNames
+public static class RepositoryNames
 {
     // An item's html_url always carries its repository's current owner/name, even when it was requested under a
     // name the repository has since been renamed or transferred away from.
@@ -14,11 +14,7 @@ internal static class RepositoryNames
         {
             string fullName = owner + "/" + name;
 
-            Uri url = string.Equals(
-                a: fullName,
-                b: notificationRepository.FullName,
-                comparisonType: StringComparison.Ordinal
-            )
+            Uri url = StringComparer.Ordinal.Equals(x: fullName, y: notificationRepository.FullName)
                 ? notificationRepository.Url
                 : new Uri(baseUri: htmlUri, relativeUri: "/" + fullName);
 

@@ -14,7 +14,7 @@ internal static class ETagHeaderUtility
 
     internal static bool IsUsableETag([NotNullWhen(returnValue: true)] string? eTag)
     {
-        return !string.IsNullOrEmpty(eTag) && !string.Equals(eTag, "\"\"", StringComparison.Ordinal);
+        return !string.IsNullOrEmpty(eTag) && !StringComparer.Ordinal.Equals(eTag, "\"\"");
     }
 
     internal static void ApplyIfNoneMatch(HttpRequestMessage request, string? eTag)

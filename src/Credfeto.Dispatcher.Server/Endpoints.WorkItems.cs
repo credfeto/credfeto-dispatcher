@@ -15,7 +15,7 @@ using Microsoft.Extensions.Options;
 
 namespace Credfeto.Dispatcher.Server;
 
-internal static partial class Endpoints
+public static partial class Endpoints
 {
     private const string ENDPOINTS_LOG_CATEGORY = "Credfeto.Dispatcher.Server.Endpoints";
 

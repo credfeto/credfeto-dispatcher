@@ -19,7 +19,7 @@ public sealed partial class InMemoryDispatcherStore
 
     private readonly Dictionary<string, long> _repositoryIds = [with(StringComparer.Ordinal)];
 
-    internal IReadOnlyList<StoredRepository> GetStoredRepositories()
+    public IReadOnlyList<StoredRepository> GetStoredRepositories()
     {
         lock (this._gate)
         {
@@ -39,7 +39,7 @@ public sealed partial class InMemoryDispatcherStore
         }
     }
 
-    internal void RecordRepositoryIds(IReadOnlyList<RepositoryIdentity> repositories)
+    public void RecordRepositoryIds(IReadOnlyList<RepositoryIdentity> repositories)
     {
         lock (this._gate)
         {
@@ -62,7 +62,7 @@ public sealed partial class InMemoryDispatcherStore
 
     internal void RenameRepository(string oldName, string newName, long repositoryId)
     {
-        if (string.Equals(a: oldName, b: newName, comparisonType: StringComparison.Ordinal))
+        if (StringComparer.Ordinal.Equals(x: oldName, y: newName))
         {
             return;
         }
@@ -106,9 +106,7 @@ public sealed partial class InMemoryDispatcherStore
     {
         foreach (
             (string Repository, int Id) oldKey in items
-                .Keys.Where(key =>
-                    string.Equals(a: key.Repository, b: oldName, comparisonType: StringComparison.Ordinal)
-                )
+                .Keys.Where(key => StringComparer.Ordinal.Equals(x: key.Repository, y: oldName))
                 .ToArray()
         )
         {
@@ -132,9 +130,7 @@ public sealed partial class InMemoryDispatcherStore
         {
             foreach (
                 (string Repository, int Id) oldKey in child
-                    .Keys.Where(key =>
-                        string.Equals(a: key.Repository, b: oldName, comparisonType: StringComparison.Ordinal)
-                    )
+                    .Keys.Where(key => StringComparer.Ordinal.Equals(x: key.Repository, y: oldName))
                     .ToArray()
             )
             {
@@ -180,9 +176,7 @@ public sealed partial class InMemoryDispatcherStore
     {
         foreach (
             (string Repository, string Branch) oldKey in this
-                ._dependencyBranches.Keys.Where(key =>
-                    string.Equals(a: key.Repository, b: oldName, comparisonType: StringComparison.Ordinal)
-                )
+                ._dependencyBranches.Keys.Where(key => StringComparer.Ordinal.Equals(x: key.Repository, y: oldName))
                 .ToArray()
         )
         {
@@ -239,7 +233,12 @@ public sealed partial class InMemoryDispatcherStore
     {
         this._repositoryIds.Clear();
 
-        foreach (KeyValuePair<string, long> entry in source ?? [])
+        if (source is null)
+        {
+            return;
+        }
+
+        foreach (KeyValuePair<string, long> entry in source)
         {
             this._repositoryIds[entry.Key] = entry.Value;
         }

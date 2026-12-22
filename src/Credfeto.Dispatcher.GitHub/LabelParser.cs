@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Credfeto.Dispatcher.GitHub.DataTypes;
 
 namespace Credfeto.Dispatcher.GitHub;
 
-internal static class LabelParser
+public static class LabelParser
 {
     private static readonly IReadOnlyList<(string Keyword, WorkPriority Priority)> PriorityKeywordsHighestFirst =
     [
@@ -36,7 +36,7 @@ internal static class LabelParser
 
     internal static bool FuzzyEquals(string a, string b)
     {
-        return string.Equals(a: Normalize(a), b: Normalize(b), comparisonType: StringComparison.OrdinalIgnoreCase);
+        return StringComparer.OrdinalIgnoreCase.Equals(x: Normalize(a), y: Normalize(b));
     }
 
     private static string Normalize(string value)

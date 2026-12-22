@@ -4,7 +4,7 @@ using System.Diagnostics;
 namespace Credfeto.Dispatcher.Storage.Database.Rows;
 
 [DebuggerDisplay("{Repository}#{Id}: {Status}")]
-internal sealed record IssueStateRow(
+public sealed record IssueStateRow(
     string Repository,
     int Id,
     string Status,

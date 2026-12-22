@@ -122,7 +122,6 @@ updates:
       - dependency-name: "SmartAnalyzers.CSharpExtensions.Annotations"
       - dependency-name: "SonarAnalyzer.CSharp"
       - dependency-name: "SourceLink.Create.CommandLine"
-      - dependency-name: "StronglyTypedId"
       - dependency-name: "System.CommandLine"
       - dependency-name: "System.Interactive.Async"
       - dependency-name: "System.Reactive"

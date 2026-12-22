@@ -130,8 +130,6 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - AOT binary starts on Debian 13: glibc-compat shim for libm float calls bound to GLIBC_2.43 (#317)
 ### Changed
 - Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.124.1183
-- Dependencies - Updated FunFair.CodeAnalysis to 7.1.41.1934
-- Dependencies - Updated Meziantou.Analyzer to 3.0.58
 - Dependencies - Updated SonarAnalyzer.CSharp to 10.25.0.139117
 - Dependencies - Updated Credfeto.Date to 1.1.151.1695
 - Dependencies - Updated Credfeto.Random to 1.0.150.1663
@@ -165,6 +163,11 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Updated MSBuild.Sdk.SqlProj SDK to 5.0.0 in the database project to satisfy the SDK version check
 - Target linux-x64 only so restore no longer downloads runtime packs for other platforms (#304)
 - SDK - Updated DotNet SDK to 11.0.101
+- Dependencies - Updated FunFair.CodeAnalysis to 7.2.33.2891
+- Dependencies - Updated Meziantou.Analyzer to 3.0.359
+- Dependencies - Updated xunit.v3.aot.mtp-v2 to 4.0.4
+- Dependencies - Updated xunit.analyzers to 2.4.0
+- Made test-visible types public, replacing InternalsVisibleTo banned by FunFair FFS0051
 ### Deprecated
 ### Removed
 - Removed IsUpToDate from WorkItem and PullRequestDetails as it was never populated
@@ -176,6 +179,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Removed the unused src/FunFair.props file
 - Removed unused Credfeto.Random package and AddRandomNumbers registration (#283)
 - Removed deprecated ErikEJ.DacFX.TSQLSmellSCA package reference - #320
+- Removed unused StronglyTypedId package reference (1.0.0-beta07 no longer restorable)
 ### Deployment Changes
 - Removed Priorities config section; StuckDependabotTimeoutHours and MaxIssues now under GitHub:Filter
 

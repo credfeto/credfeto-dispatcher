@@ -178,13 +178,11 @@ public sealed class InMemoryWorkItemRepositoryTests : TestBase
 
         Assert.Equal(
             expected: 2,
-            actual: response.Priorities.Count(static p =>
-                string.Equals(p.ItemType, "PullRequest", StringComparison.Ordinal)
-            )
+            actual: response.Priorities.Count(static p => StringComparer.Ordinal.Equals(p.ItemType, "PullRequest"))
         );
         Assert.Equal(
             expected: 2,
-            actual: response.Priorities.Count(static p => string.Equals(p.ItemType, "Issue", StringComparison.Ordinal))
+            actual: response.Priorities.Count(static p => StringComparer.Ordinal.Equals(p.ItemType, "Issue"))
         );
     }
 
@@ -317,11 +315,13 @@ public sealed class InMemoryWorkItemRepositoryTests : TestBase
 
         Assert.Equal(
             expected: ["10:Open", "11:Closed"],
-            actual: [.. response.PullRequests.Select(static pr => $"{pr.Number}:{pr.Status}")]
+            actual: [.. response.PullRequests.Select(static pr => $"{pr.Number}:{pr.Status}")],
+            comparer: StringComparer.Ordinal
         );
         Assert.Equal(
             expected: ["20:Open", "21:Closed"],
-            actual: [.. response.Issues.Select(static issue => $"{issue.Number}:{issue.Status}")]
+            actual: [.. response.Issues.Select(static issue => $"{issue.Number}:{issue.Status}")],
+            comparer: StringComparer.Ordinal
         );
     }
 

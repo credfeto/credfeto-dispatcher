@@ -114,13 +114,7 @@ public sealed class PullRequestDetailFetcher : IPullRequestDetailFetcher
         CancellationToken cancellationToken
     )
     {
-        if (
-            !string.Equals(
-                a: notification.Subject.Type,
-                b: PULL_REQUEST_TYPE,
-                comparisonType: StringComparison.OrdinalIgnoreCase
-            )
-        )
+        if (!StringComparer.OrdinalIgnoreCase.Equals(x: notification.Subject.Type, y: PULL_REQUEST_TYPE))
         {
             return null;
         }
@@ -277,7 +271,7 @@ public sealed class PullRequestDetailFetcher : IPullRequestDetailFetcher
     {
         if (string.IsNullOrEmpty(branchName))
         {
-            return [];
+            return [with(StringComparer.Ordinal)];
         }
 
         string url =
@@ -290,10 +284,10 @@ public sealed class PullRequestDetailFetcher : IPullRequestDetailFetcher
 
         if (checks?.Checks is null)
         {
-            return [];
+            return [with(StringComparer.Ordinal)];
         }
 
-        return [.. checks.Checks.Select(c => c.Context)];
+        return [with(StringComparer.Ordinal), .. checks.Checks.Select(c => c.Context)];
     }
 
     private static IReadOnlyList<PullRequestComment> ExtractComments(GraphQlPullRequestData pr)
@@ -376,8 +370,8 @@ public sealed class PullRequestDetailFetcher : IPullRequestDetailFetcher
     private static string DetermineStatus(GraphQlPullRequestData pr)
     {
         if (
-            string.Equals(a: pr.State, b: "CLOSED", comparisonType: StringComparison.OrdinalIgnoreCase)
-            || string.Equals(a: pr.State, b: "MERGED", comparisonType: StringComparison.OrdinalIgnoreCase)
+            StringComparer.OrdinalIgnoreCase.Equals(x: pr.State, y: "CLOSED")
+            || StringComparer.OrdinalIgnoreCase.Equals(x: pr.State, y: "MERGED")
         )
         {
             return "Closed";

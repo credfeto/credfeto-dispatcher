@@ -214,10 +214,10 @@ public sealed class InMemoryDispatcherStoreTests : TestBase
         this._store.SaveETag(key: "stale-key", eTag: "stale-etag");
 
         DispatcherStoreSnapshotData emptySnapshot = new(
-            Repos: [],
+            Repos: [with(StringComparer.Ordinal)],
             PullRequests: [],
             Issues: [],
-            PollingStates: [],
+            PollingStates: [with(StringComparer.Ordinal)],
             PullRequestAssignees: [],
             IssueAssignees: [],
             PullRequestCommitAuthors: []
@@ -353,10 +353,10 @@ public sealed class InMemoryDispatcherStoreTests : TestBase
     public void ImportSnapshotToleratesMissingAssigneeArrays()
     {
         DispatcherStoreSnapshotData snapshot = new(
-            Repos: [],
+            Repos: [with(StringComparer.Ordinal)],
             PullRequests: [],
             Issues: [],
-            PollingStates: [],
+            PollingStates: [with(StringComparer.Ordinal)],
             PullRequestAssignees: null,
             IssueAssignees: null,
             PullRequestCommitAuthors: null
@@ -529,7 +529,8 @@ public sealed class InMemoryDispatcherStoreTests : TestBase
         Assert.Equal(expected: [2, 9], actual: [.. pullRequests.Select(static pr => pr.Id)]);
         Assert.Equal(
             expected: [$"{REPOSITORY}#3", $"{REPOSITORY}#7", "owner/zeta#1"],
-            actual: [.. issues.Select(static issue => $"{issue.Repository}#{issue.Id}")]
+            actual: [.. issues.Select(static issue => $"{issue.Repository}#{issue.Id}")],
+            comparer: StringComparer.Ordinal
         );
     }
 
@@ -612,7 +613,8 @@ public sealed class InMemoryDispatcherStoreTests : TestBase
 
         Assert.Equal(
             expected: [$"{OTHER_REPOSITORY}#3:Open", $"{REPOSITORY}#1:Open", $"{REPOSITORY}#2:Closed"],
-            actual: [.. issues.Select(static issue => $"{issue.Repository}#{issue.Id}:{issue.Status}")]
+            actual: [.. issues.Select(static issue => $"{issue.Repository}#{issue.Id}:{issue.Status}")],
+            comparer: StringComparer.Ordinal
         );
         Assert.NotNull(issues.Single(static issue => issue.Id == 2).WhenClosed);
         Assert.Null(issues.Single(static issue => issue.Id == 1).WhenClosed);
@@ -664,7 +666,8 @@ public sealed class InMemoryDispatcherStoreTests : TestBase
 
         Assert.Equal(
             expected: [$"{OTHER_REPOSITORY}#12:Open", $"{REPOSITORY}#10:Open", $"{REPOSITORY}#11:Closed"],
-            actual: [.. pullRequests.Select(static pr => $"{pr.Repository}#{pr.Id}:{pr.Status}")]
+            actual: [.. pullRequests.Select(static pr => $"{pr.Repository}#{pr.Id}:{pr.Status}")],
+            comparer: StringComparer.Ordinal
         );
     }
 

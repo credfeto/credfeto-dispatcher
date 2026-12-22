@@ -226,7 +226,7 @@ public sealed class WorkItemScanner : IWorkItemScanner
 
         while (url is not null)
         {
-            (ApiPullRequest[]? items, string? nextUrl, HttpStatusCode? failureStatus) =
+            (IReadOnlyList<ApiPullRequest>? items, string? nextUrl, HttpStatusCode? failureStatus) =
                 await this._helper.GetPagedAsync(
                     url: url,
                     jsonTypeInfo: NotificationSerializerContext.Default.ApiPullRequestArray,
@@ -266,11 +266,12 @@ public sealed class WorkItemScanner : IWorkItemScanner
 
         while (url is not null)
         {
-            (ApiIssue[]? items, string? nextUrl, HttpStatusCode? failureStatus) = await this._helper.GetPagedAsync(
-                url: url,
-                jsonTypeInfo: NotificationSerializerContext.Default.ApiIssueArray,
-                cancellationToken: cancellationToken
-            );
+            (IReadOnlyList<ApiIssue>? items, string? nextUrl, HttpStatusCode? failureStatus) =
+                await this._helper.GetPagedAsync(
+                    url: url,
+                    jsonTypeInfo: NotificationSerializerContext.Default.ApiIssueArray,
+                    cancellationToken: cancellationToken
+                );
 
             if (items is null)
             {

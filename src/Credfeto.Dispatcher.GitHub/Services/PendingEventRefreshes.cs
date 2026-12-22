@@ -14,7 +14,7 @@ namespace Credfeto.Dispatcher.GitHub.Services;
 [DebuggerDisplay(
     "PullRequests: {PullRequests.Count}, Issues: {Issues.Count}, Branches: {Branches.Count}, Carried: {CarriedBranchCount}/{CarriedPullRequestCount}/{CarriedIssueCount}, Dependency branch changes: {DependencyBranchChanges.Count}"
 )]
-internal sealed class EventRefreshQueue
+public sealed class PendingEventRefreshes
 {
     private readonly List<(string Repo, string Branch, DateTimeOffset PendingSince)> _branches = [];
     private readonly List<DependencyBranchChange> _dependencyBranchChanges = [];
@@ -24,7 +24,7 @@ internal sealed class EventRefreshQueue
     private readonly List<(string Repo, int Number, DateTimeOffset PendingSince)> _pullRequests = [];
     private readonly HashSet<string> _trackedRepos;
 
-    public EventRefreshQueue(IEnumerable<string> trackedRepos, EventRefreshQueue? carriedOver = null)
+    public PendingEventRefreshes(IEnumerable<string> trackedRepos, PendingEventRefreshes? carriedOver = null)
     {
         this._trackedRepos = [with(StringComparer.OrdinalIgnoreCase), .. trackedRepos];
 
@@ -169,7 +169,7 @@ internal sealed class EventRefreshQueue
         return true;
     }
 
-    private void AddAll(EventRefreshQueue other)
+    private void AddAll(PendingEventRefreshes other)
     {
         foreach ((string repo, string branch, DateTimeOffset pendingSince) in other.Branches)
         {

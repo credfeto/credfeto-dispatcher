@@ -21,7 +21,7 @@ namespace Credfeto.Dispatcher.GitHub.Services;
 public sealed class DependencyBranchMonitor : IDependencyBranchMonitor
 {
     // A branch is not re-checked more often than this; the create-time lookup covers its first minutes.
-    internal static readonly TimeSpan RecheckInterval = TimeSpan.FromMinutes(15);
+    public static readonly TimeSpan RecheckInterval = TimeSpan.FromMinutes(15);
 
     // Resolved or deleted branches are kept this long after their last change, then removed.
     internal static readonly TimeSpan SettledRetention = TimeSpan.FromDays(7);
@@ -158,9 +158,9 @@ public sealed class DependencyBranchMonitor : IDependencyBranchMonitor
             return null;
         }
 
-        bool resolved = result.Items is { Length: > 0 };
+        bool resolved = result.Items is { Count: > 0 };
 
-        if (result.Items is { Length: > 0 } items)
+        if (result.Items is { Count: > 0 } items)
         {
             int number = items.Max(static pr => pr.Number);
 

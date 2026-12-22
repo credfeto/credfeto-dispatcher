@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
@@ -29,7 +30,7 @@ using Serilog.Core;
 
 namespace Credfeto.Dispatcher.Server.Helpers;
 
-internal static class ServerStartup
+public static class ServerStartup
 {
     private const int HTTP_PORT = 8080;
     private const int HTTPS_PORT = 8081;
@@ -62,12 +63,12 @@ internal static class ServerStartup
         Console.WriteLine($"Max worker threads {maxWorker}, Max IOC threads {maxIoc}");
     }
 
-    public static WebApplication CreateApp(string[] args)
+    public static WebApplication CreateApp(IReadOnlyList<string> args)
     {
         string configPath = ApplicationConfigLocator.ConfigurationFilesPath;
 
         WebApplication app = WebApplication
-            .CreateSlimBuilder(args)
+            .CreateSlimBuilder([.. args])
             .ConfigureSettings(configPath: configPath)
             .ConfigureServices()
             .ConfigureAppHost()
@@ -130,10 +131,7 @@ internal static class ServerStartup
         return builder;
     }
 
-    internal static IServiceCollection AddValidatedOptions(
-        this IServiceCollection services,
-        IConfiguration configuration
-    )
+    public static IServiceCollection AddValidatedOptions(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<DatabaseConfiguration>().Bind(configuration.GetSection(DATABASE_SECTION)).ValidateOnStart();
         services.AddOptions<GitHubOptions>().Bind(configuration.GetSection(GIT_HUB_SECTION)).ValidateOnStart();

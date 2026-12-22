@@ -636,8 +636,8 @@ public sealed class PullRequestDetailFetcherTests : TestBase
 
         Assert.NotNull(result);
         Assert.Equal(expected: 2, actual: result.Assignees.Count);
-        Assert.Contains(expected: "alice", collection: result.Assignees);
-        Assert.Contains(expected: "bob", collection: result.Assignees);
+        Assert.Contains(expected: "alice", collection: result.Assignees, comparer: StringComparer.Ordinal);
+        Assert.Contains(expected: "bob", collection: result.Assignees, comparer: StringComparer.Ordinal);
     }
 
     [Fact]
@@ -656,8 +656,8 @@ public sealed class PullRequestDetailFetcherTests : TestBase
 
         Assert.NotNull(result);
         Assert.Equal(expected: 2, actual: result.Labels.Count);
-        Assert.Contains(expected: "bug", collection: result.Labels);
-        Assert.Contains(expected: "enhancement", collection: result.Labels);
+        Assert.Contains(expected: "bug", collection: result.Labels, comparer: StringComparer.Ordinal);
+        Assert.Contains(expected: "enhancement", collection: result.Labels, comparer: StringComparer.Ordinal);
     }
 
     [Fact]
@@ -839,8 +839,8 @@ public sealed class PullRequestDetailFetcherTests : TestBase
         Assert.Contains(result.LinkedItems, item => item.Number == 11);
 
         LinkedItem issueTen = result.LinkedItems.Single(item => item.Number == 10);
-        Assert.Contains(expected: "AI-Work", collection: issueTen.Labels);
-        Assert.Contains(expected: "alice", collection: issueTen.Assignees);
+        Assert.Contains(expected: "AI-Work", collection: issueTen.Labels, comparer: StringComparer.Ordinal);
+        Assert.Contains(expected: "alice", collection: issueTen.Assignees, comparer: StringComparer.Ordinal);
     }
 
     [Fact]

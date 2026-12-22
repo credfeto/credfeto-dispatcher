@@ -264,7 +264,11 @@ public sealed class InMemoryDependencyBranchStoreTests : TestBase
             cancellationToken: this.CancellationToken()
         );
 
-        Assert.Equal(expected: ["depends/open"], actual: [.. (await this.OrphansAsync()).Select(static o => o.Branch)]);
+        Assert.Equal(
+            expected: ["depends/open"],
+            actual: [.. (await this.OrphansAsync()).Select(static o => o.Branch)],
+            comparer: StringComparer.Ordinal
+        );
 
         await this.CreateAsync(branch: "depends/resolved", age: TimeSpan.FromHours(7));
         Assert.Equal(expected: 2, actual: (await this.OrphansAsync()).Count);

@@ -11,7 +11,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Credfeto.Dispatcher.Server.Helpers;
 
-internal static class SelfTest
+public static class SelfTest
 {
     public const string SWITCH = "--self-test";
 
@@ -25,7 +25,7 @@ internal static class SelfTest
         return [.. args.Where(static arg => !StringComparer.Ordinal.Equals(x: arg, y: SWITCH))];
     }
 
-    public static async Task<int> RunAsync(string[] args)
+    public static async Task<int> RunAsync(IReadOnlyList<string> args)
     {
         try
         {

@@ -77,9 +77,9 @@ BEGIN
   -- The event poller's keys for a repository; a GitHub owner/name is at most 140 characters, so they fit the key column.
   INSERT INTO @PollingStateKeys ([OldKey], [NewKey])
   VALUES
-  (CAST(N'events.repo.etag:' + @oldName AS NVARCHAR(256)), CAST(N'events.repo.etag:' + @newName AS NVARCHAR(256))),
-  (CAST(N'events.repo.lastid:' + @oldName AS NVARCHAR(256)), CAST(N'events.repo.lastid:' + @newName AS NVARCHAR(256))),
-  (CAST(N'events.repo.seen:' + @oldName AS NVARCHAR(256)), CAST(N'events.repo.seen:' + @newName AS NVARCHAR(256)));
+    (CAST(N'events.repo.etag:' + @oldName AS NVARCHAR(256)), CAST(N'events.repo.etag:' + @newName AS NVARCHAR(256))),
+    (CAST(N'events.repo.lastid:' + @oldName AS NVARCHAR(256)), CAST(N'events.repo.lastid:' + @newName AS NVARCHAR(256))),
+    (CAST(N'events.repo.seen:' + @oldName AS NVARCHAR(256)), CAST(N'events.repo.seen:' + @newName AS NVARCHAR(256)));
   BEGIN TRANSACTION;
   -- The collation is case-insensitive, so a rename that only changes case finds the same rows under both names:
   -- the merge below would delete them, so it only runs for a genuinely different name and the rows are just renamed.

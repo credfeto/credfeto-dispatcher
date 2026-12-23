@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Routing;
 
 namespace Credfeto.Dispatcher.Server;
 
-internal static partial class Endpoints
+public static partial class Endpoints
 {
     public static void MapEndpoints(this WebApplication app)
     {

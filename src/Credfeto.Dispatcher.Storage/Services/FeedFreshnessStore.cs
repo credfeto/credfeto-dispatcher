@@ -9,7 +9,7 @@ namespace Credfeto.Dispatcher.Storage.Services;
 // Kept in the polling-state store, so it survives restarts with the SQL store and needs no schema change.
 public sealed class FeedFreshnessStore : IFeedFreshnessStore
 {
-    internal const string LAST_SYNC_KEY = "freshness.lastsync";
+    public const string LAST_SYNC_KEY = "freshness.lastsync";
 
     private readonly IETagStore _eTagStore;
 

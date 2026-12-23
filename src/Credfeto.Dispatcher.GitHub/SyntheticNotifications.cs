@@ -5,7 +5,7 @@ namespace Credfeto.Dispatcher.GitHub;
 
 // Builds a placeholder notification pointing at a pull request's or issue's API URL, so the detail fetchers
 // (built around GitHubNotification) can be reused for lookups outside the notification poller.
-internal static class SyntheticNotifications
+public static class SyntheticNotifications
 {
     public static GitHubNotification BuildPullRequestApiNotification(string idPrefix, string repo, int number)
     {

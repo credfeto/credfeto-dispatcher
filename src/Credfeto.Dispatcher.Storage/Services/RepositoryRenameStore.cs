@@ -74,7 +74,7 @@ public sealed class RepositoryRenameStore : IRepositoryRenameStore
         );
     }
 
-    internal static string BuildIdentityCsv(IReadOnlyList<RepositoryIdentity> repositories)
+    public static string BuildIdentityCsv(IReadOnlyList<RepositoryIdentity> repositories)
     {
         return string.Join(
             separator: ',',

@@ -135,7 +135,7 @@ public sealed class LogLevelConfigurationTests : TestBase
                 value: out LogEventPropertyValue? value
             )
             && value is ScalarValue { Value: string source }
-            && string.Equals(a: source, b: category, comparisonType: System.StringComparison.Ordinal);
+            && System.StringComparer.Ordinal.Equals(x: source, y: category);
     }
 
     [DebuggerDisplay("{Events.Count} events")]

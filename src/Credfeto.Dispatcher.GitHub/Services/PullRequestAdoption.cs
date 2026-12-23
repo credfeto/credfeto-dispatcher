@@ -7,7 +7,7 @@ namespace Credfeto.Dispatcher.GitHub.Services;
 
 // Adoption rules for bot PRs (dependency updates and the like), shared by the full scan and the single-item
 // refresh so both store the same priority and adoption flag for the same PR.
-internal static class PullRequestAdoption
+public static class PullRequestAdoption
 {
     private const string BOT_SUFFIX = "[bot]";
 

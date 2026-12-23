@@ -1,7 +1,7 @@
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
-using Credfeto.Dispatcher.GitHub.Models;
 using Credfeto.Dispatcher.GitHub.Services;
 using Credfeto.Dispatcher.GitHub.Tests.Helpers;
 using FunFair.Test.Common;
@@ -38,11 +38,12 @@ public sealed class GitHubRepoHelperTests : TestBase
 
         GitHubRepoHelper helper = this.CreateHelper();
 
-        (ApiUserRepo[]? items, string? nextUrl, HttpStatusCode? failureStatus) = await helper.GetPagedAsync(
-            url: "user/repos",
-            jsonTypeInfo: NotificationSerializerContext.Default.ApiUserRepoArray,
-            cancellationToken: this.CancellationToken()
-        );
+        (IReadOnlyList<TestRepository>? items, string? nextUrl, HttpStatusCode? failureStatus) =
+            await helper.GetPagedAsync(
+                url: "user/repos",
+                jsonTypeInfo: TestRepositorySerializerContext.Default.TestRepositoryArray,
+                cancellationToken: this.CancellationToken()
+            );
 
         Assert.NotNull(items);
         Assert.Null(nextUrl);
@@ -61,11 +62,12 @@ public sealed class GitHubRepoHelperTests : TestBase
 
         GitHubRepoHelper helper = this.CreateHelper();
 
-        (ApiUserRepo[]? items, string? nextUrl, HttpStatusCode? failureStatus) = await helper.GetPagedAsync(
-            url: "user/repos",
-            jsonTypeInfo: NotificationSerializerContext.Default.ApiUserRepoArray,
-            cancellationToken: this.CancellationToken()
-        );
+        (IReadOnlyList<TestRepository>? items, string? nextUrl, HttpStatusCode? failureStatus) =
+            await helper.GetPagedAsync(
+                url: "user/repos",
+                jsonTypeInfo: TestRepositorySerializerContext.Default.TestRepositoryArray,
+                cancellationToken: this.CancellationToken()
+            );
 
         Assert.Null(items);
         Assert.Null(nextUrl);
@@ -95,9 +97,9 @@ public sealed class GitHubRepoHelperTests : TestBase
 
         GitHubRepoHelper helper = this.CreateHelper();
 
-        ETagResult<ApiUserRepo> result = await helper.GetWithETagAsync(
+        ETagResult<TestRepository> result = await helper.GetWithETagAsync(
             url: "repos/owner/repo",
-            jsonTypeInfo: NotificationSerializerContext.Default.ApiUserRepo,
+            jsonTypeInfo: TestRepositorySerializerContext.Default.TestRepository,
             eTag: null,
             cancellationToken: this.CancellationToken()
         );
@@ -129,9 +131,9 @@ public sealed class GitHubRepoHelperTests : TestBase
 
         GitHubRepoHelper helper = this.CreateHelper();
 
-        ETagResult<ApiUserRepo> result = await helper.GetWithETagAsync(
+        ETagResult<TestRepository> result = await helper.GetWithETagAsync(
             url: "repos/owner/repo",
-            jsonTypeInfo: NotificationSerializerContext.Default.ApiUserRepo,
+            jsonTypeInfo: TestRepositorySerializerContext.Default.TestRepository,
             eTag: null,
             cancellationToken: this.CancellationToken()
         );
@@ -154,7 +156,7 @@ public sealed class GitHubRepoHelperTests : TestBase
 
         _ = await helper.GetPagedWithETagAsync(
             url: "repos/owner/repo/events",
-            jsonTypeInfo: NotificationSerializerContext.Default.ApiUserRepoArray,
+            jsonTypeInfo: TestRepositorySerializerContext.Default.TestRepositoryArray,
             eTag: "\"stored-etag\"",
             cancellationToken: this.CancellationToken()
         );
@@ -170,9 +172,9 @@ public sealed class GitHubRepoHelperTests : TestBase
 
         GitHubRepoHelper helper = this.CreateHelper();
 
-        PagedETagResult<ApiUserRepo> result = await helper.GetPagedWithETagAsync(
+        PagedETagResult<TestRepository> result = await helper.GetPagedWithETagAsync(
             url: "repos/owner/repo/events",
-            jsonTypeInfo: NotificationSerializerContext.Default.ApiUserRepoArray,
+            jsonTypeInfo: TestRepositorySerializerContext.Default.TestRepositoryArray,
             eTag: "\"stored-etag\"",
             cancellationToken: this.CancellationToken()
         );
@@ -197,9 +199,9 @@ public sealed class GitHubRepoHelperTests : TestBase
 
         GitHubRepoHelper helper = this.CreateHelper();
 
-        PagedETagResult<ApiUserRepo> result = await helper.GetPagedWithETagAsync(
+        PagedETagResult<TestRepository> result = await helper.GetPagedWithETagAsync(
             url: "repos/owner/repo/events",
-            jsonTypeInfo: NotificationSerializerContext.Default.ApiUserRepoArray,
+            jsonTypeInfo: TestRepositorySerializerContext.Default.TestRepositoryArray,
             eTag: null,
             cancellationToken: this.CancellationToken()
         );

@@ -113,26 +113,14 @@ public sealed class GitHubPollingWorker : PollingBackgroundService
         CancellationToken cancellationToken
     )
     {
-        if (
-            string.Equals(
-                a: notification.Subject.Type,
-                b: PULL_REQUEST_TYPE,
-                comparisonType: StringComparison.OrdinalIgnoreCase
-            )
-        )
+        if (StringComparer.OrdinalIgnoreCase.Equals(x: notification.Subject.Type, y: PULL_REQUEST_TYPE))
         {
             await this._workItemRefresher.RefreshPullRequestAsync(
                 notification: notification,
                 cancellationToken: cancellationToken
             );
         }
-        else if (
-            string.Equals(
-                a: notification.Subject.Type,
-                b: ISSUE_TYPE,
-                comparisonType: StringComparison.OrdinalIgnoreCase
-            )
-        )
+        else if (StringComparer.OrdinalIgnoreCase.Equals(x: notification.Subject.Type, y: ISSUE_TYPE))
         {
             await this._workItemRefresher.RefreshIssueAsync(
                 notification: notification,

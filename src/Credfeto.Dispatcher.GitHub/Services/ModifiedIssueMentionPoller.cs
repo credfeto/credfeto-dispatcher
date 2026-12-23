@@ -97,7 +97,7 @@ public sealed class ModifiedIssueMentionPoller : IModifiedIssueMentionPoller
 
         while (url is not null)
         {
-            (ApiIssue[]? items, string? nextUrl, _) = await this._helper.GetPagedAsync(
+            (IReadOnlyList<ApiIssue>? items, string? nextUrl, _) = await this._helper.GetPagedAsync(
                 url: url,
                 jsonTypeInfo: NotificationSerializerContext.Default.ApiIssueArray,
                 cancellationToken: cancellationToken
@@ -134,7 +134,7 @@ public sealed class ModifiedIssueMentionPoller : IModifiedIssueMentionPoller
 
     private void CollectMentions(
         string repo,
-        ApiIssue[] issues,
+        IReadOnlyList<ApiIssue> issues,
         string mentionTarget,
         List<GitHubNotification> notifications
     )
@@ -185,11 +185,7 @@ public sealed class ModifiedIssueMentionPoller : IModifiedIssueMentionPoller
         {
             string owner = GetOwner(fullName);
 
-            if (
-                !this._options.Filter.AllowedOwners.Any(o =>
-                    string.Equals(a: o, b: owner, comparisonType: StringComparison.OrdinalIgnoreCase)
-                )
-            )
+            if (!this._options.Filter.AllowedOwners.Any(o => StringComparer.OrdinalIgnoreCase.Equals(x: o, y: owner)))
             {
                 return false;
             }
@@ -197,11 +193,7 @@ public sealed class ModifiedIssueMentionPoller : IModifiedIssueMentionPoller
 
         if (this._options.Filter.ExcludedRepos.Count > 0)
         {
-            if (
-                this._options.Filter.ExcludedRepos.Any(r =>
-                    string.Equals(a: r, b: fullName, comparisonType: StringComparison.OrdinalIgnoreCase)
-                )
-            )
+            if (this._options.Filter.ExcludedRepos.Any(r => StringComparer.OrdinalIgnoreCase.Equals(x: r, y: fullName)))
             {
                 return false;
             }

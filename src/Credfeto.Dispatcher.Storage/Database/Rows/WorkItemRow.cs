@@ -4,7 +4,7 @@ using System.Diagnostics;
 namespace Credfeto.Dispatcher.Storage.Database.Rows;
 
 [DebuggerDisplay("{ItemType} {Repository}#{Id}: {Status}")]
-internal sealed record WorkItemRow(
+public sealed record WorkItemRow(
     string Repository,
     int Id,
     string ItemType,

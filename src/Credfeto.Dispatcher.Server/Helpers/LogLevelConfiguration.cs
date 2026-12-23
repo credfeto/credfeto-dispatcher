@@ -11,7 +11,7 @@ namespace Credfeto.Dispatcher.Server.Helpers;
 // level and every other key a source-context override, which Serilog matches by prefix (so
 // "Microsoft" covers "Microsoft.AspNetCore.Routing"). The section is read by hand rather than
 // with Serilog.Settings.Configuration so this stays Native AOT and trimming safe.
-internal static class LogLevelConfiguration
+public static class LogLevelConfiguration
 {
     private const string LOG_LEVEL_SECTION = "Logging:LogLevel";
     private const string DEFAULT_CATEGORY = "Default";
@@ -30,7 +30,7 @@ internal static class LogLevelConfiguration
                 continue;
             }
 
-            if (string.Equals(a: category.Key, b: DEFAULT_CATEGORY, comparisonType: StringComparison.OrdinalIgnoreCase))
+            if (StringComparer.OrdinalIgnoreCase.Equals(x: category.Key, y: DEFAULT_CATEGORY))
             {
                 defaultLevel = level;
 

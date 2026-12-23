@@ -33,13 +33,7 @@ public sealed class IssueDetailFetcher : IIssueDetailFetcher
         CancellationToken cancellationToken
     )
     {
-        if (
-            !string.Equals(
-                a: notification.Subject.Type,
-                b: ISSUE_TYPE,
-                comparisonType: StringComparison.OrdinalIgnoreCase
-            )
-        )
+        if (!StringComparer.OrdinalIgnoreCase.Equals(x: notification.Subject.Type, y: ISSUE_TYPE))
         {
             return null;
         }
@@ -56,8 +50,10 @@ public sealed class IssueDetailFetcher : IIssueDetailFetcher
             return null;
         }
 
+        string url = BuildIssueRelativeUrl(repoFullName: notification.Repository.FullName, issueNumber: issueNumber);
+
         ApiIssue? issue = await this.GetAsync<ApiIssue>(
-            url: BuildIssueRelativeUrl(repoFullName: notification.Repository.FullName, issueNumber: issueNumber),
+            url: url,
             jsonTypeInfo: NotificationSerializerContext.Default.ApiIssue,
             cancellationToken: cancellationToken
         );
@@ -99,9 +95,7 @@ public sealed class IssueDetailFetcher : IIssueDetailFetcher
 
     private static string DetermineStatus(ApiIssue issue)
     {
-        return string.Equals(a: issue.State, b: "closed", comparisonType: StringComparison.OrdinalIgnoreCase)
-            ? "Closed"
-            : "Open";
+        return StringComparer.OrdinalIgnoreCase.Equals(x: issue.State, y: "closed") ? "Closed" : "Open";
     }
 
     // Subject.Url may be an api.github.com URL or a github.com HTML URL; requesting it verbatim bypasses
@@ -132,7 +126,7 @@ public sealed class IssueDetailFetcher : IIssueDetailFetcher
         return string.Create(provider: CultureInfo.InvariantCulture, $"repos/{repoFullName}/issues/{issueNumber}");
     }
 
-    internal static bool TryResolveOnBaseAddress(
+    public static bool TryResolveOnBaseAddress(
         Uri? baseAddress,
         string relativeUrl,
         [NotNullWhen(true)] out Uri? requestUri

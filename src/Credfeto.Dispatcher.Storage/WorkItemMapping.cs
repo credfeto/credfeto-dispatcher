@@ -142,7 +142,7 @@ internal static class WorkItemMapping
 
     public static bool IsPullRequest(string itemType)
     {
-        return string.Equals(a: itemType, b: PULL_REQUEST_TYPE, comparisonType: StringComparison.Ordinal);
+        return StringComparer.Ordinal.Equals(x: itemType, y: PULL_REQUEST_TYPE);
     }
 
     public static WorkItem MapWorkItem(WorkItemRow row)
@@ -296,12 +296,12 @@ internal static class WorkItemMapping
             return ReviewDecisionState.NOT_REVIEWED;
         }
 
-        if (string.Equals(a: reviewDecision, b: "Approved", comparisonType: StringComparison.OrdinalIgnoreCase))
+        if (StringComparer.OrdinalIgnoreCase.Equals(x: reviewDecision, y: "Approved"))
         {
             return ReviewDecisionState.APPROVED;
         }
 
-        if (string.Equals(a: reviewDecision, b: "ChangesRequested", comparisonType: StringComparison.OrdinalIgnoreCase))
+        if (StringComparer.OrdinalIgnoreCase.Equals(x: reviewDecision, y: "ChangesRequested"))
         {
             return ReviewDecisionState.CHANGES_REQUESTED;
         }

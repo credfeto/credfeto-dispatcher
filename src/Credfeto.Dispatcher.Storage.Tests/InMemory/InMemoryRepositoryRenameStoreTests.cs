@@ -371,7 +371,7 @@ public sealed class InMemoryRepositoryRenameStoreTests : TestBase
             actual: Logins(rows: result.PullRequestCommitAuthors, repository: NEW_NAME, id: 5)
         );
         Assert.NotNull(result.PullRequestAssignees);
-        Assert.Equal(expected: 2, actual: result.PullRequestAssignees.Length);
+        Assert.Equal(expected: 2, actual: result.PullRequestAssignees.Count);
     }
 
     [Fact]
@@ -507,15 +507,12 @@ public sealed class InMemoryRepositoryRenameStoreTests : TestBase
         Assert.Equal(expected: [new StoredRepository(OLD_NAME, null)], actual: this._store.GetStoredRepositories());
     }
 
-    private static IReadOnlyList<string> Logins(AssigneeSnapshotRow[]? rows, string repository, int id)
+    private static IReadOnlyList<string> Logins(IReadOnlyList<AssigneeSnapshotRow>? rows, string repository, int id)
     {
         Assert.NotNull(rows);
 
         return Assert
-            .Single(rows, row =>
-                string.Equals(a: row.Repository, b: repository, comparisonType: StringComparison.Ordinal)
-                && row.Id == id
-            )
+            .Single(rows, row => StringComparer.Ordinal.Equals(x: row.Repository, y: repository) && row.Id == id)
             .Logins;
     }
 }

@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Credfeto.Dispatcher.Storage;
 
-internal static class RepositoryCsv
+public static class RepositoryCsv
 {
     public static string Build(IReadOnlyList<string> repositories)
     {

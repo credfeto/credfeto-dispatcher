@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Credfeto.Dispatcher.GitHub.Tests.Services;
 
-public sealed class EventRefreshQueueTests : TestBase
+public sealed class PendingEventRefreshesTests : TestBase
 {
     private const string REPO = "owner/repo";
 
@@ -22,7 +22,7 @@ public sealed class EventRefreshQueueTests : TestBase
 
     private static readonly DateTimeOffset Later = Earlier.AddMinutes(5);
 
-    private readonly EventRefreshQueue _queue = new([REPO]);
+    private readonly PendingEventRefreshes _queue = new([REPO]);
 
     [Fact]
     public void AddPullRequestQueuesEachPullRequestOnce()
@@ -105,12 +105,12 @@ public sealed class EventRefreshQueueTests : TestBase
     [Fact]
     public void CarriedOverItemsComeFirstAndKeepTheirPendingTime()
     {
-        EventRefreshQueue previous = new([REPO, "owner/dropped"]);
+        PendingEventRefreshes previous = new([REPO, "owner/dropped"]);
         previous.AddIssue(repo: REPO, number: 3, commentedAt: Earlier);
         previous.AddIssue(repo: "owner/dropped", number: 4, commentedAt: Earlier);
         previous.AddPullRequest(repo: REPO, number: 5, pendingSince: Earlier);
 
-        EventRefreshQueue queue = new(trackedRepos: [REPO], carriedOver: previous);
+        PendingEventRefreshes queue = new(trackedRepos: [REPO], carriedOver: previous);
         queue.AddIssue(repo: REPO, number: 6, commentedAt: Later);
         queue.AddIssue(repo: REPO, number: 3, commentedAt: Later);
 

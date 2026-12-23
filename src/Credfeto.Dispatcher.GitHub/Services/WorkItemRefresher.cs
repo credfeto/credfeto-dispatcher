@@ -177,13 +177,7 @@ public sealed class WorkItemRefresher : IWorkItemRefresher
             cancellationToken: cancellationToken
         );
 
-        if (
-            !string.Equals(
-                a: current.Repository.FullName,
-                b: notification.Repository.FullName,
-                comparisonType: StringComparison.Ordinal
-            )
-        )
+        if (!StringComparer.Ordinal.Equals(x: current.Repository.FullName, y: notification.Repository.FullName))
         {
             this._checkTracker.Remove(repo: notification.Repository.FullName, number: details.Number);
         }
@@ -203,7 +197,7 @@ public sealed class WorkItemRefresher : IWorkItemRefresher
     {
         string requested = notification.Repository.FullName;
 
-        if (string.Equals(a: repository.FullName, b: requested, comparisonType: StringComparison.Ordinal))
+        if (StringComparer.Ordinal.Equals(x: repository.FullName, y: requested))
         {
             return notification;
         }
@@ -213,17 +207,17 @@ public sealed class WorkItemRefresher : IWorkItemRefresher
             cancellationToken: cancellationToken
         );
 
-        if (current is null || string.Equals(a: current, b: requested, comparisonType: StringComparison.Ordinal))
+        if (current is null || StringComparer.Ordinal.Equals(x: current, y: requested))
         {
             return notification;
         }
 
+        Uri url = new(baseUri: repository.Url, relativeUri: "/" + current);
+        NotificationRepository renamed = new(FullName: current, Url: url);
+
         return notification with
         {
-            Repository = new NotificationRepository(
-                FullName: current,
-                Url: new Uri(baseUri: repository.Url, relativeUri: "/" + current)
-            ),
+            Repository = renamed,
         };
     }
 

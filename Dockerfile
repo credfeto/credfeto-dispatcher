@@ -1,5 +1,5 @@
 # ICU source: Microsoft.Data.SqlClient refuses invariant globalization, and distroless cc ships no ICU
-FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS icu
+FROM docker.io/library/debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS icu
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libicu76=76.1-4 \

@@ -14,7 +14,6 @@ using Credfeto.Dispatcher.Shared;
 using Credfeto.Dispatcher.Shared.Middleware;
 using Credfeto.Dispatcher.Storage;
 using Credfeto.Dispatcher.Storage.Configuration;
-using Credfeto.Dispatcher.Storage.InMemory;
 using Credfeto.Services.Startup;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -35,8 +34,8 @@ public static class ServerStartup
     private const int HTTP_PORT = 8080;
     private const int HTTPS_PORT = 8081;
     private const int H2_PORT = 0;
-    private const string DATABASE_SECTION = "DatabaseConfiguration";
     private const string GIT_HUB_SECTION = "GitHub";
+    private const string VALKEY_SECTION = "Valkey";
 
     public static void SetThreads(int minThreads)
     {
@@ -75,17 +74,6 @@ public static class ServerStartup
             .ConfigureWebHost(configPath: configPath)
             .Build();
 
-        // Must happen here - synchronously, before app.RunAsync() - not via the IRunOnStartup /
-        // StartupService mechanism used elsewhere in this method. StartupService is itself a
-        // BackgroundService, so IRunOnStartup.StartAsync calls race Kestrel and every other
-        // hosted service's first tick rather than blocking them; a snapshot load needs to
-        // complete before the first /priorities request or WorkItemScannerService's first tick
-        // can observe the store, which only this synchronous, pre-RunAsync placement guarantees.
-        // Every provider registers IDispatcherStoreSnapshotLoader - a no-op under
-        // DatabaseProvider.SqlServer - so ServerStartup doesn't need to branch on which provider
-        // is configured, and a missing registration fails loudly instead of silently skipping.
-        app.Services.GetRequiredService<IDispatcherStoreSnapshotLoader>().LoadSnapshot();
-
         app.Use(AddVersionHeaderAsync);
         app.UseMiddleware<ServerHeaderMiddleware>();
 
@@ -110,17 +98,10 @@ public static class ServerStartup
 
     private static WebApplicationBuilder ConfigureServices(this WebApplicationBuilder builder)
     {
-        IConfigurationSection snapshotSection = builder.Configuration.GetSection("Snapshot");
-        DatabaseConfiguration databaseConfiguration = builder
-            .Configuration.GetSection(DATABASE_SECTION)
-            .Get<DatabaseConfiguration>()
-            ?? new();
-
         builder
             .Services.AddValidatedOptions(builder.Configuration)
-            .Configure<SnapshotOptions>(snapshotSection)
             .AddRunOnStartupServices()
-            .AddStorage(databaseConfiguration)
+            .AddStorage()
             .AddGitHub()
             .AddResources()
             .AddDispatcherMcp()
@@ -133,8 +114,8 @@ public static class ServerStartup
 
     public static IServiceCollection AddValidatedOptions(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddOptions<DatabaseConfiguration>().Bind(configuration.GetSection(DATABASE_SECTION)).ValidateOnStart();
         services.AddOptions<GitHubOptions>().Bind(configuration.GetSection(GIT_HUB_SECTION)).ValidateOnStart();
+        services.AddOptions<ValkeyConfiguration>().Bind(configuration.GetSection(VALKEY_SECTION)).ValidateOnStart();
 
         return services;
     }

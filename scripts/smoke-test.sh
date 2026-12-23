@@ -2,6 +2,8 @@
 # Smoke test for the trimmed self-contained Credfeto.Dispatcher.Server binary.
 # Publishes for the current platform, starts the server with dummy config,
 # hits /priorities, asserts HTTP 200 with empty-array body, then cleans up.
+# Needs a reachable, empty Valkey: VALKEY_HOST (default localhost), VALKEY_PORT
+# (default 6379) and VALKEY_PASSWORD (default none) select it.
 # Exit 0 = pass; exit 1 = fail.
 set -euo pipefail
 
@@ -37,6 +39,11 @@ echo "Starting server..."
 export Discord__WebhookUrl=http://localhost:1/dummy
 export Discord__NotificationsChannelWebhookUrl=http://localhost:1/dummy
 export GitHub__Token=smoke-test-dummy
+export Valkey__Host="${VALKEY_HOST:-localhost}"
+export Valkey__Port="${VALKEY_PORT:-6379}"
+if [ -n "${VALKEY_PASSWORD:-}" ]; then
+    export Valkey__Password="$VALKEY_PASSWORD"
+fi
 export ASPNETCORE_ENVIRONMENT=Development
 
 "$PUBLISH_DIR/Credfeto.Dispatcher.Server" > "$SERVER_LOG" 2>&1 &

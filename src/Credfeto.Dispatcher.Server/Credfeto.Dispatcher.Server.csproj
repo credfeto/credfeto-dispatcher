@@ -61,21 +61,6 @@
     <TrimmerRootAssembly Include="System.Diagnostics.FileVersionInfo" />
     <TrimmerRootAssembly Include="System.Resources.Writer" />
     <TrimmerRootAssembly Include="System.Runtime" />
-    <!-- DbUp discovers migrations via Assembly.GetTypes() at runtime; without this root
-         the trimmer removes all migration implementations and the database is never initialised. -->
-    <TrimmerRootAssembly Include="Credfeto.Dispatcher.Storage" />
-    <!-- Microsoft.Data.SqlClient and its transitive dep System.Configuration.ConfigurationManager
-         are not yet fully AOT-annotated; preserve to prevent runtime failures from trimming. -->
-    <TrimmerRootAssembly Include="Microsoft.Data.SqlClient" />
-    <TrimmerRootAssembly Include="System.Configuration.ConfigurationManager" />
-  </ItemGroup>
-  <ItemGroup>
-    <!-- IL2104/IL3053: Microsoft.Data.SqlClient and System.Configuration.ConfigurationManager
-         are not yet fully AOT-annotated; suppress per-assembly aggregate warnings for NativeAOT
-         (ILC) builds. Trimmed non-AOT builds are only run in the pre-commit hook which passes
-         ILLinkTreatWarningsAsErrors=False to avoid these third-party aggregate warnings. -->
-    <IlcArg Include="--nowarn:IL2104" />
-    <IlcArg Include="--nowarn:IL3053" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Credfeto.Dispatcher.GitHub/Credfeto.Dispatcher.GitHub.csproj" />

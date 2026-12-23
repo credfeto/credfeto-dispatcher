@@ -1,14 +1,15 @@
 using System;
 using System.Threading.Tasks;
-using Credfeto.Dispatcher.Storage.InMemory;
 using Credfeto.Dispatcher.Storage.Services;
+using Credfeto.Dispatcher.Storage.Tests.Valkey;
+using Credfeto.Dispatcher.Storage.Valkey;
 using FunFair.Test.Common;
 using FunFair.Test.Infrastructure.Mocks;
 using Xunit;
 
 namespace Credfeto.Dispatcher.Storage.Tests.Services;
 
-public sealed class FeedFreshnessStoreTests : TestBase
+public sealed class FeedFreshnessStoreTests : TestBase, IDisposable
 {
     private static readonly DateTimeOffset BaseTime = new(
         year: 2026,
@@ -20,13 +21,20 @@ public sealed class FeedFreshnessStoreTests : TestBase
         offset: TimeSpan.Zero
     );
 
-    private readonly InMemoryETagStore _eTagStore;
+    private readonly ValkeyDispatcherStore _dispatcherStore;
+    private readonly ValkeyETagStore _eTagStore;
     private readonly FeedFreshnessStore _store;
 
     public FeedFreshnessStoreTests()
     {
-        this._eTagStore = new InMemoryETagStore(new InMemoryDispatcherStore(MockDateTimeSources.Past));
+        this._dispatcherStore = new(database: new FakeValkeyDatabase(), timeProvider: MockDateTimeSources.Past);
+        this._eTagStore = new ValkeyETagStore(this._dispatcherStore);
         this._store = new FeedFreshnessStore(this._eTagStore);
+    }
+
+    public void Dispose()
+    {
+        this._dispatcherStore.Dispose();
     }
 
     [Fact]

@@ -15,14 +15,14 @@ namespace Credfeto.Dispatcher.Server.Tests.Helpers;
 
 public sealed class ServerStartupTests : TestBase
 {
-    private const string DATABASE_PROVIDER_KEY = "DatabaseConfiguration:Provider";
+    private const string VALKEY_HOST_KEY = "Valkey:Host";
     private const string GIT_HUB_TOKEN_KEY = "GitHub:Token";
     private const string MAX_EVENT_REFRESHES_PER_POLL_KEY = "GitHub:Filter:MaxEventRefreshesPerPoll";
 
     [Fact]
     public async Task StartingWithValidConfigurationSucceedsAsync()
     {
-        using IHost host = BuildHost(databaseProvider: "InMemory", gitHubToken: "token");
+        using IHost host = BuildHost(valkeyHost: "valkey", gitHubToken: "token");
         CancellationToken cancellationToken = this.CancellationToken();
 
         await host.StartAsync(cancellationToken);
@@ -30,25 +30,32 @@ public sealed class ServerStartupTests : TestBase
     }
 
     [Fact]
-    public Task StartingWithInvalidDatabaseConfigurationThrowsAsync()
+    public Task StartingWithInvalidValkeyConfigurationThrowsAsync()
     {
-        return this.AssertStartThrowsOptionsValidationExceptionAsync(
-            databaseProvider: "SqlServer",
-            gitHubToken: "token"
-        );
+        return this.AssertStartThrowsOptionsValidationExceptionAsync(valkeyHost: "", gitHubToken: "token");
     }
 
     [Fact]
     public Task StartingWithInvalidGitHubConfigurationThrowsAsync()
     {
-        return this.AssertStartThrowsOptionsValidationExceptionAsync(databaseProvider: "InMemory", gitHubToken: "");
+        return this.AssertStartThrowsOptionsValidationExceptionAsync(valkeyHost: "valkey", gitHubToken: "");
+    }
+
+    [Fact]
+    public static void ValkeyHostIsReadFromTheValkeySection()
+    {
+        using IHost host = BuildHost(valkeyHost: "valkey.lan", gitHubToken: "token");
+
+        ValkeyConfiguration options = host.Services.GetRequiredService<IOptions<ValkeyConfiguration>>().Value;
+
+        Assert.Equal(expected: "valkey.lan", actual: options.Host);
     }
 
     [Fact]
     public static void EventRefreshBudgetIsReadFromTheGitHubFilterSection()
     {
         using IHost host = BuildHost(
-            databaseProvider: "InMemory",
+            valkeyHost: "valkey",
             gitHubToken: "token",
             extraSettings: [new KeyValuePair<string, string?>(key: MAX_EVENT_REFRESHES_PER_POLL_KEY, value: "35")]
         );
@@ -61,37 +68,37 @@ public sealed class ServerStartupTests : TestBase
     [Fact]
     public static void EventRefreshBudgetDefaultsToTwentyWhenNotConfigured()
     {
-        using IHost host = BuildHost(databaseProvider: "InMemory", gitHubToken: "token");
+        using IHost host = BuildHost(valkeyHost: "valkey", gitHubToken: "token");
 
         GitHubOptions options = host.Services.GetRequiredService<IOptions<GitHubOptions>>().Value;
 
         Assert.Equal(expected: 20, actual: options.Filter.MaxEventRefreshesPerPoll);
     }
 
-    private async Task AssertStartThrowsOptionsValidationExceptionAsync(string databaseProvider, string gitHubToken)
+    private async Task AssertStartThrowsOptionsValidationExceptionAsync(string valkeyHost, string gitHubToken)
     {
-        using IHost host = BuildHost(databaseProvider: databaseProvider, gitHubToken: gitHubToken);
+        using IHost host = BuildHost(valkeyHost: valkeyHost, gitHubToken: gitHubToken);
         CancellationToken cancellationToken = this.CancellationToken();
 
         await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(cancellationToken));
     }
 
     private static IHost BuildHost(
-        string databaseProvider,
+        string valkeyHost,
         string gitHubToken,
         IReadOnlyList<KeyValuePair<string, string?>>? extraSettings = null
     )
     {
         HostApplicationBuilder builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Configuration.AddInMemoryCollection([
-            new KeyValuePair<string, string?>(key: DATABASE_PROVIDER_KEY, value: databaseProvider),
+            new KeyValuePair<string, string?>(key: VALKEY_HOST_KEY, value: valkeyHost),
             new KeyValuePair<string, string?>(key: GIT_HUB_TOKEN_KEY, value: gitHubToken),
             .. extraSettings ?? [],
         ]);
 
         builder
             .Services.AddValidatedOptions(builder.Configuration)
-            .AddSingleton<IValidateOptions<DatabaseConfiguration>, DatabaseConfigurationValidator>()
+            .AddSingleton<IValidateOptions<ValkeyConfiguration>, ValkeyConfigurationValidator>()
             .AddSingleton<IValidateOptions<GitHubOptions>, GitHubOptionsValidator>();
 
         return builder.Build();

@@ -61,6 +61,9 @@ public static class SelfTest
         SetIfMissing(name: "GitHub__Token", value: "self-test-placeholder");
         SetIfMissing(name: "Discord__WebhookUrl", value: "http://localhost:1/self-test");
         SetIfMissing(name: "Discord__NotificationsChannelWebhookUrl", value: "http://localhost:1/self-test");
+
+        // Valkey is connected to lazily, so a host that does not resolve is never contacted here.
+        SetIfMissing(name: "Valkey__Host", value: "localhost");
     }
 
     private static void SetIfMissing(string name, string value)

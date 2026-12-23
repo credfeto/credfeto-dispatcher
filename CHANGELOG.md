@@ -129,6 +129,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Repository renames followed by GitHub repository id; old-name rows merged, auto-migrated (#303)
 - Set persist-credentials: false on repo-owned actions/checkout steps
 - AOT binary starts on Debian 13: glibc-compat shim for libm float calls bound to GLIBC_2.43 (#317)
+- Import NativeAot.props in Credfeto.Dispatcher.Server as required for PublishAot projects
 ### Changed
 - Dependencies - Updated Credfeto.Version.Information.Generator to 1.0.124.1183
 - Dependencies - Updated SonarAnalyzer.CSharp to 10.25.0.139117
@@ -181,6 +182,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Removed unused Credfeto.Random package and AddRandomNumbers registration (#283)
 - Removed deprecated ErikEJ.DacFX.TSQLSmellSCA package reference - #320
 - Removed unused StronglyTypedId package reference (1.0.0-beta07 no longer restorable)
+- Obsolete SecurityCodeScan.VS2019 and SourceLink.Create.CommandLine package references
 ### Deployment Changes
 - Removed Priorities config section; StuckDependabotTimeoutHours and MaxIssues now under GitHub:Filter
 

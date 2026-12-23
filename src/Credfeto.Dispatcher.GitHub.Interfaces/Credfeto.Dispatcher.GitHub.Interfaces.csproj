@@ -107,12 +107,6 @@
       ExcludeAssets="runtime"
     />
     <PackageReference
-      Include="SecurityCodeScan.VS2019"
-      Version="5.6.7"
-      PrivateAssets="All"
-      ExcludeAssets="runtime"
-    />
-    <PackageReference
       Include="SmartAnalyzers.CSharpExtensions.Annotations"
       Version="4.2.11"
       PrivateAssets="All"
@@ -121,12 +115,6 @@
     <PackageReference
       Include="SonarAnalyzer.CSharp"
       Version="10.25.0.139117"
-      PrivateAssets="All"
-      ExcludeAssets="runtime"
-    />
-    <PackageReference
-      Include="SourceLink.Create.CommandLine"
-      Version="2.8.3"
       PrivateAssets="All"
       ExcludeAssets="runtime"
     />

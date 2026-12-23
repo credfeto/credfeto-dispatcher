@@ -170,6 +170,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Dependencies - Updated xunit.v3.aot.mtp-v2 to 4.0.4
 - Dependencies - Updated xunit.analyzers to 2.4.0
 - Made test-visible types public, replacing InternalsVisibleTo banned by FunFair FFS0051
+- Replace SQL Server and the in-memory store with Valkey as the only storage (#325)
 ### Deprecated
 ### Removed
 - Removed IsUpToDate from WorkItem and PullRequestDetails as it was never populated

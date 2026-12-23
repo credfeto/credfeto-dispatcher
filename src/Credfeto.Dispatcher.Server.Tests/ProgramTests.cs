@@ -8,7 +8,8 @@ namespace Credfeto.Dispatcher.Server.Tests;
 [Collection(ServerEnvironment.NAME)]
 public sealed class ProgramTests : TestBase
 {
-    private const string DATABASE_PROVIDER_VARIABLE = "DatabaseConfiguration__Provider";
+    private const string GIT_HUB_TOKEN_VARIABLE = "GitHub__Token";
+    private const string VALKEY_PORT_VARIABLE = "Valkey__Port";
 
     [Fact]
     public async Task MainWithSelfTestSwitchSucceedsAsync()
@@ -27,9 +28,10 @@ public sealed class ProgramTests : TestBase
     }
 
     [Fact]
-    public async Task MainWhenTheServerCannotBeCreatedFailsAsync()
+    public async Task MainWhenTheServerCannotStartFailsAsync()
     {
-        using EnvironmentOverride provider = new(name: DATABASE_PROVIDER_VARIABLE, value: "Unsupported");
+        using EnvironmentOverride token = new(name: GIT_HUB_TOKEN_VARIABLE, value: "token");
+        using EnvironmentOverride port = new(name: VALKEY_PORT_VARIABLE, value: "not-a-port");
 
         int exitCode = await Program.Main([]);
 
@@ -37,9 +39,9 @@ public sealed class ProgramTests : TestBase
     }
 
     [Fact]
-    public async Task SelfTestWhenTheServerCannotBeCreatedFailsAsync()
+    public async Task SelfTestWhenTheServicesCannotBeResolvedFailsAsync()
     {
-        using EnvironmentOverride provider = new(name: DATABASE_PROVIDER_VARIABLE, value: "Unsupported");
+        using EnvironmentOverride port = new(name: VALKEY_PORT_VARIABLE, value: "not-a-port");
 
         int exitCode = await SelfTest.RunAsync([SelfTest.SWITCH]);
 

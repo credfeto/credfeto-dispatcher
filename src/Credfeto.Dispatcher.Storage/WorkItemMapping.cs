@@ -145,41 +145,6 @@ internal static class WorkItemMapping
         return StringComparer.Ordinal.Equals(x: itemType, y: PULL_REQUEST_TYPE);
     }
 
-    public static WorkItem MapWorkItem(WorkItemRow row)
-    {
-        if (IsPullRequest(row.ItemType))
-        {
-            return BuildPullRequest(
-                repository: row.Repository,
-                id: row.Id,
-                status: row.Status,
-                firstSeen: row.FirstSeen,
-                lastUpdated: row.LastUpdated,
-                whenClosed: row.WhenClosed,
-                priority: row.Priority,
-                isOnHold: row.IsOnHold,
-                commentCount: row.CommentCount,
-                reviewDecision: row.ReviewDecision,
-                failedCheckCount: row.FailedCheckCount,
-                failedCheckNames: row.FailedCheckNames,
-                failedCheckSha: row.FailedCheckSha,
-                author: row.Author
-            );
-        }
-
-        return BuildIssue(
-            repository: row.Repository,
-            id: row.Id,
-            status: row.Status,
-            firstSeen: row.FirstSeen,
-            lastUpdated: row.LastUpdated,
-            whenClosed: row.WhenClosed,
-            priority: row.Priority,
-            isOnHold: row.IsOnHold,
-            linkedPrNumber: row.LinkedPrNumber
-        );
-    }
-
     public static WorkItem MapPullRequest(PullRequestRow row)
     {
         return BuildPullRequest(

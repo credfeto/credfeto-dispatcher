@@ -1,4 +1,4 @@
-# ICU source: Microsoft.Data.SqlClient refuses invariant globalization, and distroless cc ships no ICU
+# ICU source: the server runs with culture-aware globalization, and distroless cc ships no ICU
 FROM docker.io/library/debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS icu
 
 RUN apt-get update \

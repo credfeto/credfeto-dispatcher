@@ -89,7 +89,6 @@ updates:
       - dependency-name: "Microsoft.Toolkit.HighPerformance"
       - dependency-name: "Microsoft.VisualStudio.Threading.Analyzers"
       - dependency-name: "ModelContextProtocol.*"
-      - dependency-name: "MSBuild.Sdk.SqlProj"
       - dependency-name: "NBitcoin"
       - dependency-name: "NonBlocking"
       - dependency-name: "Npgsql"

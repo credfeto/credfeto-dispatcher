@@ -419,6 +419,7 @@ public sealed partial class DispatcherState
     public void CloseStalePullRequests(string repository, IReadOnlyCollection<int>? activeIds)
     {
         DateTimeOffset now = this._timeProvider.GetUtcNow();
+        HashSet<int>? active = ToIdSet(activeIds);
 
         foreach (
             (string Repository, int Id) key in this._pullRequests.KeysWhere(k =>
@@ -428,7 +429,7 @@ public sealed partial class DispatcherState
         {
             PullRequestRow row = this._pullRequests[key];
 
-            if (!IsOpenOrDraft(row.Status) || activeIds is not null && activeIds.Contains(row.Id))
+            if (!IsOpenOrDraft(row.Status) || active?.Contains(row.Id) == true)
             {
                 continue;
             }
@@ -445,6 +446,7 @@ public sealed partial class DispatcherState
     public void CloseStaleIssues(string repository, IReadOnlyCollection<int>? activeIds)
     {
         DateTimeOffset now = this._timeProvider.GetUtcNow();
+        HashSet<int>? active = ToIdSet(activeIds);
 
         foreach (
             (string Repository, int Id) key in this._issues.KeysWhere(k =>
@@ -454,10 +456,7 @@ public sealed partial class DispatcherState
         {
             IssueRow row = this._issues[key];
 
-            if (
-                !StringComparer.Ordinal.Equals(row.Status, OPEN_STATUS)
-                || activeIds is not null && activeIds.Contains(row.Id)
-            )
+            if (!StringComparer.Ordinal.Equals(row.Status, OPEN_STATUS) || active?.Contains(row.Id) == true)
             {
                 continue;
             }
@@ -469,6 +468,11 @@ public sealed partial class DispatcherState
                 LastUpdated = now,
             };
         }
+    }
+
+    private static HashSet<int>? ToIdSet(IReadOnlyCollection<int>? ids)
+    {
+        return ids is null ? null : [.. ids];
     }
 
     public void RemoveForRepositories(IReadOnlyCollection<string> repositories)

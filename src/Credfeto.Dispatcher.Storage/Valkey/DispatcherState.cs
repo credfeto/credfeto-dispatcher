@@ -421,9 +421,9 @@ public sealed partial class DispatcherState
         DateTimeOffset now = this._timeProvider.GetUtcNow();
 
         foreach (
-            (string Repository, int Id) key in this
-                ._pullRequests.Keys.Where(k => StringComparer.Ordinal.Equals(k.Repository, repository))
-                .ToArray()
+            (string Repository, int Id) key in this._pullRequests.KeysWhere(k =>
+                StringComparer.Ordinal.Equals(k.Repository, repository)
+            )
         )
         {
             PullRequestRow row = this._pullRequests[key];
@@ -447,9 +447,9 @@ public sealed partial class DispatcherState
         DateTimeOffset now = this._timeProvider.GetUtcNow();
 
         foreach (
-            (string Repository, int Id) key in this
-                ._issues.Keys.Where(k => StringComparer.Ordinal.Equals(k.Repository, repository))
-                .ToArray()
+            (string Repository, int Id) key in this._issues.KeysWhere(k =>
+                StringComparer.Ordinal.Equals(k.Repository, repository)
+            )
         )
         {
             IssueRow row = this._issues[key];

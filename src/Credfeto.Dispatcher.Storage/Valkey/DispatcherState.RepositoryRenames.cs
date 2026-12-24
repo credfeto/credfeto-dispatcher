@@ -100,9 +100,9 @@ public sealed partial class DispatcherState
     )
     {
         foreach (
-            (string Repository, int Id) oldKey in items
-                .Keys.Where(key => StringComparer.Ordinal.Equals(x: key.Repository, y: oldName))
-                .ToArray()
+            (string Repository, int Id) oldKey in items.KeysWhere(key =>
+                StringComparer.Ordinal.Equals(x: key.Repository, y: oldName)
+            )
         )
         {
             (string Repository, int Id) newKey = (newName, oldKey.Id);
@@ -124,9 +124,9 @@ public sealed partial class DispatcherState
         foreach (TrackedHash<(string Repository, int Id), string[]> child in children)
         {
             foreach (
-                (string Repository, int Id) oldKey in child
-                    .Keys.Where(key => StringComparer.Ordinal.Equals(x: key.Repository, y: oldName))
-                    .ToArray()
+                (string Repository, int Id) oldKey in child.KeysWhere(key =>
+                    StringComparer.Ordinal.Equals(x: key.Repository, y: oldName)
+                )
             )
             {
                 (string Repository, int Id) newKey = (newName, oldKey.Id);
@@ -170,9 +170,9 @@ public sealed partial class DispatcherState
     private void MoveDependencyBranches(string oldName, string newName)
     {
         foreach (
-            (string Repository, string Branch) oldKey in this
-                ._dependencyBranches.Keys.Where(key => StringComparer.Ordinal.Equals(x: key.Repository, y: oldName))
-                .ToArray()
+            (string Repository, string Branch) oldKey in this._dependencyBranches.KeysWhere(key =>
+                StringComparer.Ordinal.Equals(x: key.Repository, y: oldName)
+            )
         )
         {
             (string Repository, string Branch) newKey = (newName, oldKey.Branch);

@@ -14,7 +14,7 @@ public static class ValkeyCodecs
 
     public static string EncodeItemKey((string Repository, int Id) key)
     {
-        return string.Concat(key.Repository, KEY_SEPARATOR.ToString(), key.Id.ToString(CultureInfo.InvariantCulture));
+        return string.Create(CultureInfo.InvariantCulture, $"{key.Repository}{KEY_SEPARATOR}{key.Id}");
     }
 
     public static (string Repository, int Id) DecodeItemKey(string field)
@@ -26,7 +26,7 @@ public static class ValkeyCodecs
 
     public static string EncodeBranchKey((string Repository, string Branch) key)
     {
-        return string.Concat(key.Repository, KEY_SEPARATOR.ToString(), key.Branch);
+        return string.Create(CultureInfo.InvariantCulture, $"{key.Repository}{KEY_SEPARATOR}{key.Branch}");
     }
 
     public static (string Repository, string Branch) DecodeBranchKey(string field)

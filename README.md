@@ -11,7 +11,7 @@ GitHub notification dispatcher — polls the GitHub Notifications API and keeps 
 
 1. **Polling** the GitHub Notifications API every 60 seconds using ETag caching (304 Not Modified when nothing changes — effectively zero cost when idle)
 2. **Filtering** notifications for repositories and owners that should be tracked
-3. **Updating** the local database state for pull requests and issues so the prioritised work-item API stays current
+3. **Updating** the work-item state held in Valkey for pull requests and issues so the prioritised work-item API stays current
 
 Because it uses only the GitHub REST Notifications API with a personal access token, it works on **any repo** — repos you own, repos you contribute to, and repos you only watch — without needing to configure webhooks or GitHub Actions on those repos.
 
@@ -22,7 +22,7 @@ Credfeto.Dispatcher.Server            - .NET Generic Host entry point
 Credfeto.Dispatcher.GitHub            - GitHub Notifications API polling + work-item state updates
 Credfeto.Dispatcher.GitHub.Interfaces - GitHub service interfaces
 Credfeto.Dispatcher.GitHub.DataTypes  - Notification, NotificationSubject, Repository
-Credfeto.Dispatcher.Storage           - SQL storage, migrations, and state tracking
+Credfeto.Dispatcher.Storage           - Valkey storage and state tracking
 Credfeto.Dispatcher.Shared            - Shared base types and utilities
 ```
 
@@ -68,23 +68,43 @@ Set the following in `appsettings.json` or environment variables:
 | `GitHub:Filter:MaxCheckRefreshesPerPoll` | integer | How many open, non-on-hold PRs whose checks are unknown, pending or failed each poll cycle re-checks, least recently checked first. Each costs one conditional workflow-runs request (a `304` when nothing changed), plus a full re-read only when the runs changed; a `403`/`429` stops the batch until the next cycle. `0` or less turns the CI refresh off. Defaults to `5`. |
 | `GitHub:Filter:IgnoredCommenters` | string[] | Logins (matched case-insensitively) whose comments on a plain issue never trigger a re-read of it, in addition to bots (login ending `[bot]` or user type `Bot`). Use it for automation that posts as a normal user account, such as an orchestrator posting status comments. Everyone else's comments, including the owner's, always trigger a re-read. Defaults to empty. |
 
-When `DatabaseConfiguration:Provider` is `InMemory`, the in-memory store is periodically persisted to a JSON snapshot on disk and reloaded at startup, so a container restart doesn't mean starting from zero:
+### Storage (Valkey)
+
+All state (pull requests, issues, assignees, dependency branches, repositories, polling ETags and poller positions)
+is held in [Valkey](https://valkey.io/), so `/priorities` is still populated and the poller resumes from its stored
+position after a restart. Each collection is one Valkey hash under the key prefix. The server reads it all at the
+first storage call and writes each change straight through to Valkey. It assumes it is the only writer for its key
+prefix, so do not point two running servers at the same Valkey and prefix.
 
 ```json
 {
-  "Snapshot": {
-    "DirectoryPath": "data",
-    "FileName": "dispatcher-store-snapshot.json",
-    "IntervalSeconds": 30
+  "Valkey": {
+    "Host": "valkey",
+    "Port": 6379,
+    "Password": "",
+    "KeyPrefix": "dispatcher:"
   }
 }
 ```
 
 | Setting | Type | Description |
 | --- | --- | --- |
-| `Snapshot:DirectoryPath` | string | Directory the snapshot file is written to and read from. If blank, defaults to `data` under the current working directory. Only relevant under `DatabaseConfiguration:Provider: InMemory`; ignored otherwise. Needs a persistent volume mounted at this path to survive anything beyond an in-process crash-restart. |
-| `Snapshot:FileName` | string | Snapshot file name within `Snapshot:DirectoryPath`. Defaults to `dispatcher-store-snapshot.json`. |
-| `Snapshot:IntervalSeconds` | integer | How often the snapshot writer checks for changes and, if the store has changed since the last write, saves a new snapshot. Defaults to `30`. A non-positive value falls back to `30`. |
+| `Valkey:Host` | string | Host name or address of the Valkey server. Required; startup fails when it is blank. |
+| `Valkey:Port` | integer | Valkey port, 1 to 65535. Defaults to `6379`. |
+| `Valkey:Password` | string | Password for Valkey `AUTH`. Leave it unset when the server has no password. Supply it through the environment (`Valkey__Password`) or `appsettings-local.json`, never a committed file. |
+| `Valkey:KeyPrefix` | string | Prefix put before every key the dispatcher writes. Must not be blank. Defaults to `dispatcher:`. |
+
+The same settings can be given as environment variables, for example `Valkey__Host=valkey`, `Valkey__Port=6379`
+and `Valkey__Password=...`.
+
+#### Persistence
+
+Turn on Valkey's append-only file (AOF) so the state survives a Valkey restart: run the server with
+`--appendonly yes` (with the default `--appendfsync everysec`, at most about a second of writes can be lost) and
+mount a persistent volume at its data directory (`/data` in the official image). Without AOF or a snapshot
+(`save`) policy, a Valkey restart empties the store and the dispatcher starts again from zero. The
+`docker-compose.yml` in this repository runs Valkey this way and needs `VALKEY_PASSWORD` set and the external
+`dispatcher-valkey-data` volume created first (`docker volume create dispatcher-valkey-data`).
 
 ## API
 
@@ -211,13 +231,16 @@ Example `db` result:
 
 ### `GET /ping`
 
-Lightweight health check — returns `{"value":"Pong!"}` without touching the database.
+Health check. Returns `200` with `{"value":"Pong!"}` when Valkey answers a `PING`, and `503 Service Unavailable`
+when Valkey is unreachable or does not answer within one second, so the Docker `HEALTHCHECK` marks the container
+unhealthy while its storage is down.
 
 ## Running locally
 
 1. Create a GitHub personal access token with `notifications` scope at [github.com/settings/tokens](https://github.com/settings/tokens)
-2. Configure `appsettings-local.json` (gitignored) with your token and database connection string
-3. Run `dotnet run --project src/Credfeto.Dispatcher.Server`
+2. Start a Valkey server with AOF on, for example `docker run -d -p 6379:6379 docker.io/valkey/valkey:8.1-alpine valkey-server --appendonly yes`
+3. Configure `appsettings-local.json` (gitignored) with your token and the `Valkey` settings
+4. Run `dotnet run --project src/Credfeto.Dispatcher.Server`
 
 ### Development HTTPS certificate
 

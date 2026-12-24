@@ -54,4 +54,4 @@ Going from 391 → 195 files, trimming removes:
 - All unused types, methods, and fields within kept assemblies
 - Most of the BCL that this app doesn't use
 
-The `TrimmerRootAssembly` entries in the `.csproj` preserve: `Credfeto.Dispatcher.Storage` (for DbUp migration discovery), `Microsoft.Data.SqlClient` and `System.Configuration.ConfigurationManager` (SQL client preservation), and core BCL types (`System.Web.HttpUtility`, `System.Diagnostics.FileVersionInfo`, `System.Resources.Writer`, `System.Runtime`).
+The `TrimmerRootAssembly` entries in the `.csproj` preserve core BCL types (`System.Web.HttpUtility`, `System.Diagnostics.FileVersionInfo`, `System.Resources.Writer`, `System.Runtime`).

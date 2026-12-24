@@ -8,6 +8,7 @@ using Credfeto.Dispatcher.GitHub.Configuration;
 using Credfeto.Dispatcher.GitHub.DataTypes;
 using Credfeto.Dispatcher.GitHub.Interfaces;
 using Credfeto.Dispatcher.Server.Helpers;
+using Credfeto.Dispatcher.Storage.Valkey;
 using FunFair.Test.Common;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -57,16 +58,65 @@ public sealed class ServerStartupCreateAppTests : TestBase
     }
 
     [Fact]
-    public async Task PingEndpointReturnsOkAsync()
+    public async Task PingEndpointReturnsOkWhenStorageIsReachableAsync()
+    {
+        (int statusCode, long bodyLength) = await InvokePingAsync(
+            new ReachabilityValkeyDatabase(static _ => Task.FromResult(true))
+        );
+
+        Assert.Equal(expected: StatusCodes.Status200OK, actual: statusCode);
+        Assert.True(bodyLength > 0, userMessage: "Expected a response body");
+    }
+
+    [Fact]
+    public async Task PingEndpointReturnsServiceUnavailableWhenStorageIsUnreachableAsync()
+    {
+        (int statusCode, _) = await InvokePingAsync(new ReachabilityValkeyDatabase(static _ => Task.FromResult(false)));
+
+        Assert.Equal(expected: StatusCodes.Status503ServiceUnavailable, actual: statusCode);
+    }
+
+    [Fact]
+    public async Task PingEndpointReturnsServiceUnavailableWhenTheStorageCheckTimesOutAsync()
+    {
+        Task<(int StatusCode, long BodyLength)> ping = InvokePingAsync(
+            new ReachabilityValkeyDatabase(WaitUntilCancelledAsync)
+        );
+
+        Task completed = await Task.WhenAny(
+            ping,
+            Task.Delay(delay: TimeSpan.FromSeconds(20), cancellationToken: TestContext.Current.CancellationToken)
+        );
+
+        Assert.Same(expected: ping, actual: completed);
+        (int statusCode, _) = await ping;
+        Assert.Equal(expected: StatusCodes.Status503ServiceUnavailable, actual: statusCode);
+    }
+
+    private static async Task<bool> WaitUntilCancelledAsync(CancellationToken cancellationToken)
+    {
+        await Task.Delay(millisecondsDelay: Timeout.Infinite, cancellationToken: cancellationToken);
+
+        return true;
+    }
+
+    private static async Task<(int StatusCode, long BodyLength)> InvokePingAsync(IValkeyDatabase valkeyDatabase)
     {
         await using WebApplication app = ServerStartup.CreateApp([]);
+        await using ServiceProvider requestServices = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton(valkeyDatabase)
+            .BuildServiceProvider();
         await using MemoryStream body = new();
-        DefaultHttpContext context = CreateContext(services: app.Services, body: body, queryString: QueryString.Empty);
+        DefaultHttpContext context = CreateContext(
+            services: requestServices,
+            body: body,
+            queryString: QueryString.Empty
+        );
 
         await InvokeEndpointAsync(app: app, pattern: "/ping", context: context);
 
-        Assert.Equal(expected: StatusCodes.Status200OK, actual: context.Response.StatusCode);
-        Assert.True(body.Length > 0, userMessage: "Expected a response body");
+        return (context.Response.StatusCode, body.Length);
     }
 
     [Fact]

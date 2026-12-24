@@ -16,5 +16,5 @@ This is an index of local instructions that apply to just this project.
 <!-- Locally Maintained -->
 | File | Covers |
 | --- | --- |
-| [database.instructions.md](database.instructions.md) | Database architecture rule (filter/order in SQL not C#), schema, stored procedures, migrations |
 | [documentation.instructions.md](documentation.instructions.md) | README.md configuration documentation requirements |
+| [storage.instructions.md](storage.instructions.md) | Valkey storage engine, in-memory state model, key layout, persistence |

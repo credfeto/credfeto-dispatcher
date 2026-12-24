@@ -492,7 +492,7 @@ public sealed partial class DispatcherState
         HashSet<string> repos
     )
     {
-        foreach ((string Repository, int Id) key in target.Keys.Where(k => repos.Contains(k.Repository)).ToArray())
+        foreach ((string Repository, int Id) key in target.KeysWhere(k => repos.Contains(k.Repository)))
         {
             target.Remove(key);
         }

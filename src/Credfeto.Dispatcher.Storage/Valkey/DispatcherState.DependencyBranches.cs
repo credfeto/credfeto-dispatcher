@@ -101,16 +101,11 @@ public sealed partial class DispatcherState
         [
             .. this
                 ._dependencyBranches.Entries.Where(entry =>
-                    IsSettled(entry.Value) && entry.Value.LastUpdated < settledCutOff
+                    !IsUnresolved(entry.Value) && entry.Value.LastUpdated < settledCutOff
                     || entry.Value.FirstSeen < firstSeenCutOff
                 )
                 .Select(static entry => entry.Key),
         ];
-
-        if (expired.Length == 0)
-        {
-            return;
-        }
 
         foreach ((string Repository, string Branch) key in expired)
         {
@@ -166,11 +161,6 @@ public sealed partial class DispatcherState
     private static bool IsUnresolved(DependencyBranchRow row)
     {
         return row.PullRequestNumber is null && row.DeletedAt is null;
-    }
-
-    private static bool IsSettled(DependencyBranchRow row)
-    {
-        return !IsUnresolved(row);
     }
 
     private static DateTimeOffset LastLookedAt(DependencyBranchRow row)

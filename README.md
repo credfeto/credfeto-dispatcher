@@ -1,6 +1,6 @@
 # credfeto-dispatcher
 
-GitHub notification dispatcher — polls the GitHub Notifications API and keeps the local work-item state up to date.
+GitHub notification dispatcher: polls the GitHub Notifications API and keeps the local work-item state up to date.
 
 [![Build Status](https://github.com/credfeto/credfeto-dispatcher/actions/workflows/build-and-publish-pre-release.yml/badge.svg)](https://github.com/credfeto/credfeto-dispatcher/actions/workflows/build-and-publish-pre-release.yml)
 [![Last Release](https://github.com/credfeto/credfeto-dispatcher/actions/workflows/build-and-publish-release.yml/badge.svg)](https://github.com/credfeto/credfeto-dispatcher/actions/workflows/build-and-publish-release.yml)
@@ -9,11 +9,11 @@ GitHub notification dispatcher — polls the GitHub Notifications API and keeps 
 
 `credfeto-dispatcher` monitors GitHub notifications without requiring webhook access or write permissions on any watched repository. It works by:
 
-1. **Polling** the GitHub Notifications API every 60 seconds using ETag caching (304 Not Modified when nothing changes — effectively zero cost when idle)
+1. **Polling** the GitHub Notifications API every 60 seconds using ETag caching (304 Not Modified when nothing changes, effectively zero cost when idle)
 2. **Filtering** notifications for repositories and owners that should be tracked
 3. **Updating** the work-item state held in Valkey for pull requests and issues so the prioritised work-item API stays current
 
-Because it uses only the GitHub REST Notifications API with a personal access token, it works on **any repo** — repos you own, repos you contribute to, and repos you only watch — without needing to configure webhooks or GitHub Actions on those repos.
+Because it uses only the GitHub REST Notifications API with a personal access token, it works on **any repo** (repos you own, repos you contribute to, and repos you only watch) without needing to configure webhooks or GitHub Actions on those repos.
 
 ## Architecture
 
